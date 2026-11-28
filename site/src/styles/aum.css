@@ -437,6 +437,8 @@ footer.site{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);bac
 .sources small{color:var(--faint)}
 .revision{display:flex;align-items:center;gap:8px;margin:0;color:var(--faint);font-size:.86rem}
 .revision .ic{width:15px;height:15px}
+.hero-copy .checked{display:block;margin:-6px 0 18px;color:var(--faint);font-size:.88rem;line-height:1.5}
+.hero-copy .checked .ic{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
 .verify-code{margin:14px 0 0;padding:16px 18px;border-radius:14px;background:#0b0e20;color:#e7e3ff;border:1px solid #ffffff14;font:500 .85rem/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .legal-block h3{margin:18px 0 6px;font-size:1.05rem}
 

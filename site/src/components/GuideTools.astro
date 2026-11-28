@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-const {id}=Astro.props,codex=id==='codex-usage',command=codex?'/status':'/usage';
+const {id}=Astro.props,codex=id.startsWith('codex'),command=codex?'/status':'/usage';
 const rows=codex?[['Session','5 hours','The session deadline shown in the reading','Codex CLI or the Codex tab'],['Weekly','7 days','The weekly deadline shown in the reading','Codex CLI or the Codex tab']]:[['Session','5 hours','The end of the current session window','Claude Code /usage or the Claude Code tab'],['Weekly','7 days','The weekly reset shown by Claude','Claude Code /usage or the Claude Code tab'],['Model-specific weekly','7 days, when reported','The reset on that model’s own row','Claude Code /usage, if the plan lists it']];
 ---
 <section class="callout" id="quick-answer" aria-labelledby="qa-h" data-reveal>

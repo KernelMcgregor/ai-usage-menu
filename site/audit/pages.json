@@ -31,7 +31,7 @@
   },
   {
     "id": "claude-code-usage",
-    "bodyWords": 1728,
+    "bodyWords": 1745,
     "keywords": [
       "claude code usage",
       "claude code usage limit",
@@ -61,12 +61,11 @@
   },
   {
     "id": "codex-usage",
-    "bodyWords": 1714,
+    "bodyWords": 1731,
     "keywords": [
       "codex usage",
       "codex usage limit",
       "codex weekly limit",
-      "codex 5 hour limit",
       "check codex usage",
       "codex /status",
       "codex rate limit reset",
@@ -92,21 +91,18 @@
   },
   {
     "id": "claude-usage-limits",
-    "bodyWords": 2183,
+    "bodyWords": 2224,
     "keywords": [
       "claude usage limits",
       "claude 5 hour limit",
-      "claude weekly limit",
-      "claude weekly limit reset time",
       "claude usage limit reached",
       "claude max usage limits",
       "claude pro usage limits",
       "claude team usage limits",
       "why do i hit claude limits so fast",
-      "how to make claude usage last longer",
-      "claude opus weekly limit"
+      "how to make claude usage last longer"
     ],
-    "date": "2026-11-23",
+    "date": "2026-11-28",
     "title": "Claude Usage Limits: 5-Hour and Weekly, Explained",
     "titleLength": 49,
     "primary": "claude usage limit",
@@ -124,8 +120,117 @@
     ]
   },
   {
+    "id": "claude-weekly-limits",
+    "bodyWords": 1002,
+    "keywords": [
+      "claude weekly limits",
+      "claude weekly limit",
+      "claude weekly limit reset time",
+      "claude opus weekly limit",
+      "claude fable weekly limit",
+      "when does claude weekly limit reset"
+    ],
+    "date": "2026-11-28",
+    "title": "Claude Weekly Limits: When They Reset and Why",
+    "titleLength": 45,
+    "primary": "claude weekly limits",
+    "description": "See when your Claude weekly limit resets, how it differs from the five-hour session and the separate Fable week, and what to do when the week runs out early.",
+    "descriptionLength": 157,
+    "first120": "See when your Claude weekly limit resets, how it differs from the five-hour session and the separate Fable week, and wha",
+    "heading": "Claude weekly limits, explained",
+    "canonical": "https://aiusagemenu.com/claude-weekly-limits",
+    "og": "https://aiusagemenu.com/art/og-claude-weekly-limits.jpg",
+    "types": [
+      "BreadcrumbList",
+      "Article",
+      "FAQPage",
+      "HowTo"
+    ]
+  },
+  {
+    "id": "claude-code-limits",
+    "bodyWords": 962,
+    "keywords": [
+      "claude code limits",
+      "claude code limit",
+      "claude code rate limit",
+      "claude code limit reached",
+      "claude code session limit"
+    ],
+    "date": "2026-11-28",
+    "title": "Claude Code Limits: Session, Weekly and Fable",
+    "titleLength": 45,
+    "primary": "claude code limits",
+    "description": "Claude Code shares one usage limit with claude.ai: a five-hour session and a weekly cap. See how /usage reports them and how the 2026 weekly raise works now.",
+    "descriptionLength": 157,
+    "first120": "Claude Code shares one usage limit with claude.ai: a five-hour session and a weekly cap. See how /usage reports them and",
+    "heading": "Claude Code limits, explained",
+    "canonical": "https://aiusagemenu.com/claude-code-limits",
+    "og": "https://aiusagemenu.com/art/og-claude-code-limits.jpg",
+    "types": [
+      "BreadcrumbList",
+      "Article",
+      "FAQPage",
+      "HowTo"
+    ]
+  },
+  {
+    "id": "claude-guest-pass",
+    "bodyWords": 920,
+    "keywords": [
+      "claude 7 day pass",
+      "claude guest pass",
+      "claude free trial",
+      "claude pro free trial",
+      "claude guest pass terms"
+    ],
+    "date": "2026-11-28",
+    "title": "Claude 7-Day Pass: How the Guest Pass Works",
+    "titleLength": 43,
+    "primary": "claude 7 day pass",
+    "description": "A Claude guest pass gives someone new to paid Claude seven free days of Pro, with Claude Code included. See who can send one and what happens on day eight.",
+    "descriptionLength": 155,
+    "first120": "A Claude guest pass gives someone new to paid Claude seven free days of Pro, with Claude Code included. See who can send",
+    "heading": "The Claude 7-day guest pass, explained",
+    "canonical": "https://aiusagemenu.com/claude-guest-pass",
+    "og": "https://aiusagemenu.com/art/og-claude-guest-pass.jpg",
+    "types": [
+      "BreadcrumbList",
+      "Article",
+      "FAQPage",
+      "HowTo"
+    ]
+  },
+  {
+    "id": "codex-5-hour-limit",
+    "bodyWords": 909,
+    "keywords": [
+      "codex 5 hour limit",
+      "codex five hour limit",
+      "codex 5 hour window",
+      "codex limit reset",
+      "chatgpt plus codex 5 hour limit"
+    ],
+    "date": "2026-11-28",
+    "title": "Codex 5-Hour Limit: How It Works With the Week",
+    "titleLength": 46,
+    "primary": "codex 5 hour limit",
+    "description": "Codex on ChatGPT Plus has a window that resets every five hours, beside a weekly cap. See how the two interact, how to check both and what to do at the limit.",
+    "descriptionLength": 158,
+    "first120": "Codex on ChatGPT Plus has a window that resets every five hours, beside a weekly cap. See how the two interact, how to c",
+    "heading": "The Codex 5-hour limit, explained",
+    "canonical": "https://aiusagemenu.com/codex-5-hour-limit",
+    "og": "https://aiusagemenu.com/art/og-codex-5-hour-limit.jpg",
+    "types": [
+      "BreadcrumbList",
+      "Article",
+      "FAQPage",
+      "HowTo"
+    ]
+  },
+  {
     "id": "open-source",
-    "bodyWords": 1047,
+    "bodyWords": 1055,
     "keywords": [
       "open source claude usage tracker",
       "claude usage tracker github",
@@ -148,7 +253,7 @@
   },
   {
     "id": "privacy",
-    "bodyWords": 1211,
+    "bodyWords": 1219,
     "keywords": [
       "claude usage tracker without cookie",
       "is it safe to paste claude session cookie",
@@ -172,7 +277,7 @@
   },
   {
     "id": "compare",
-    "bodyWords": 1400,
+    "bodyWords": 1408,
     "keywords": [
       "claude usage tracker comparison",
       "claude usage tracker alternatives",
@@ -202,7 +307,7 @@
   },
   {
     "id": "download",
-    "bodyWords": 991,
+    "bodyWords": 999,
     "keywords": [
       "download claude usage tracker mac",
       "claude usage app mac",

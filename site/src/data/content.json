@@ -339,7 +339,6 @@
       "codex usage",
       "codex usage limit",
       "codex weekly limit",
-      "codex 5 hour limit",
       "check codex usage",
       "codex /status",
       "codex rate limit reset",
@@ -351,12 +350,12 @@
     "title": "Claude Usage Limits: 5-Hour and Weekly, Explained",
     "meta": "Understand the Claude usage limit on your account, from the five-hour session to the weekly reset. Check Pro, Max and Team windows and read a worked example.",
     "h1": "Claude usage limits, explained",
-    "answer": "Claude's paid plans have two usage limits: a rolling 5-hour session limit and a 7-day weekly limit, and some models also have their own weekly limit. Each resets on its own clock. You can check yours with /usage in Claude Code, in Claude's settings, or live in your Mac menu bar with AI Usage Menu.",
+    "answer": "Claude's paid plans have two usage limits: a session limit that resets five hours after your first message, and a weekly limit that resets at a fixed time assigned to your account. Some plans add a separate weekly limit for Fable. You can check yours in Settings > Usage, with /usage in Claude Code, or live in your Mac menu bar with AI Usage Menu.",
     "primary": "claude usage limit",
     "faqs": [
       [
         "When will my Claude weekly limit reset?",
-        "Your Claude weekly limit follows the timestamp shown in the weekly row for this account. Compare the absolute date with the countdown. A screenshot taken a day earlier can show the right reset date and an out-of-date amount of time remaining."
+        "At a fixed time each week that Anthropic assigns to your account. Settings > Usage and /usage in Claude Code both show it. Compare the absolute date with the countdown, since a screenshot from yesterday shows the wrong time remaining."
       ],
       [
         "Why did my session reset while the weekly bar stayed high?",
@@ -395,11 +394,11 @@
     "sections": [
       [
         "How the two limits work",
-        "The five-hour window covers a session. A separate weekly allowance spans sessions. A new session can begin while a weekly allowance is already nearly full."
+        "The session starts with your first message and resets in full five hours later. A separate weekly limit spans sessions. claude.ai, Claude Code and Claude Desktop share both."
       ],
       [
         "Per-model weekly limits",
-        "Claude can report an additional weekly allowance for a particular model. Read its own percentage and reset time alongside the all-models weekly reading."
+        "Some plans have a separate weekly limit for Fable. Read its own percentage and reset time next to the all-models week."
       ],
       [
         "When each one resets",
@@ -407,7 +406,7 @@
       ],
       [
         "Pro, Max and Team",
-        "Pro includes subscription usage. Anthropic describes Max as offering more usage than Pro and distinguishes Standard and Premium Team seats. Use your account's limits for your plan and seat."
+        "Pro includes subscription usage, and Anthropic describes Max as offering more usage than Pro. Verified Ultra accounts have no five-hour limit. Use the limits your own account shows."
       ],
       [
         "Why you hit the limit faster than expected",
@@ -416,6 +415,10 @@
       [
         "Does checking cost usage?",
         "Reading the usage display is an account check. It does not send a prompt to a model."
+      ],
+      [
+        "Guides for each limit",
+        "This page covers how the limits fit together. For one limit in depth, read the guides on Claude weekly limits, Claude Code limits, the Claude 7 day pass and the Codex 5 hour limit."
       ],
       [
         "What do Claude usage limits tell me before I start?",
@@ -430,8 +433,8 @@
         "The Claude weekly limit reset time comes from the weekly row on your account. Suppose that on Thursday at 4:30 PM your weekly reading says 96% used and resets on Saturday at 7:00 AM. That is one day, 14 hours and 30 minutes from the reading. A short session that resets later on Thursday still leaves the weekly window in force. On Friday morning, look at the date as well as the weekday to avoid mistaking a stale screenshot for the current week. On Saturday, check for a fresh provider reading after 7:00 AM. If Claude reports both an all-models week and a model-specific week, read the reset on each row rather than assuming they match."
       ],
       [
-        "What does a Claude Opus weekly limit mean?",
-        "A Claude Opus weekly limit describes a model-specific window when Claude explicitly includes that model in the usage report. The model-specific share and the overall weekly share measure different pools. For example, a model window at 90% and an all-models week at 57% do not add up to 147% of your account. Keep the two readings separate when discussing a long-running task. If that model row is absent, the tracker cannot determine a model-specific allowance or its reset from the combined weekly percentage. Check the names Claude actually reports for your sign-in, since the names visible in somebody else's screenshot may not be present on your account."
+        "What does a model-specific weekly limit mean?",
+        "A model-specific weekly limit, such as the Fable week some plans have, is a separate allowance from the all-models week. The model-specific share and the overall weekly share measure different pools. For example, a Fable row at 90% and an all-models week at 57% do not add up to 147% of your account. Keep the two readings separate when planning a long task. If that model row is absent, your plan doesn't report one. Our Claude weekly limits guide walks through how the two weeks interact and when each one resets."
       ],
       [
         "How Claude Pro usage limits affect a task",
@@ -460,8 +463,8 @@
     ],
     "sources": [
       [
-        "Anthropic: How do usage and length limits work?",
-        "https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work"
+        "Anthropic: Usage and length limits",
+        "https://support.claude.com/en/articles/11647753-usage-and-length-limits"
       ],
       [
         "Anthropic: What is the Max plan?",
@@ -475,15 +478,373 @@
     "keywords": [
       "claude usage limits",
       "claude 5 hour limit",
-      "claude weekly limit",
-      "claude weekly limit reset time",
       "claude usage limit reached",
       "claude max usage limits",
       "claude pro usage limits",
       "claude team usage limits",
       "why do i hit claude limits so fast",
-      "how to make claude usage last longer",
-      "claude opus weekly limit"
+      "how to make claude usage last longer"
+    ]
+  },
+  "claude-weekly-limits": {
+    "title": "Claude Weekly Limits: When They Reset and Why",
+    "meta": "See when your Claude weekly limit resets, how it differs from the five-hour session and the separate Fable week, and what to do when the week runs out early.",
+    "h1": "Claude weekly limits, explained",
+    "answer": "Claude's paid plans have a weekly limit across all models, and some plans add a separate weekly limit for Fable. Each resets at a fixed time each week that Anthropic assigns to your account, not on Monday for everyone. Check the time in Settings > Usage, with /usage in Claude Code, or live in your Mac menu bar.",
+    "primary": "claude weekly limits",
+    "faqs": [
+      [
+        "When does my Claude weekly limit reset?",
+        "At a fixed time each week that Anthropic assigns to your account. It is not the same day for everyone. Settings > Usage and /usage in Claude Code both show your next weekly reset."
+      ],
+      [
+        "Does the five-hour reset give back weekly usage?",
+        "No. The session limit and the weekly limit are separate. A session reset frees up the session, but the work you did still counts toward the week until the weekly reset."
+      ],
+      [
+        "Is the Fable weekly limit part of the all-models week?",
+        "Anthropic lists it as a separate weekly limit on some plans. Read its own row and reset time next to the all-models week; one can run out before the other."
+      ],
+      [
+        "Do claude.ai and Claude Code have separate weekly limits?",
+        "No. Anthropic says usage across claude.ai, Claude Code and Claude Desktop counts toward the same limit."
+      ],
+      [
+        "What can I do when the week runs out?",
+        "Wait for the weekly reset or upgrade your plan. If you turned on usage credits, Anthropic says your work continues on those credits instead of stopping."
+      ]
+    ],
+    "steps": [
+      "Open Settings > Usage in Claude to see your next weekly reset.",
+      "In Claude Code, enter /usage to see the weekly rows, including Fable if your plan has it.",
+      "Install AI Usage Menu to keep the weekly ring and its reset time in your Dock."
+    ],
+    "sections": [
+      [
+        "All models, one week",
+        "The main weekly limit counts your usage across every model. It is the one most people hit first on a busy week."
+      ],
+      [
+        "A separate Fable week",
+        "Some plans also have a separate weekly limit for Fable. It has its own percentage, so read it next to the all-models row."
+      ],
+      [
+        "Your reset time is yours",
+        "Anthropic assigns each account a fixed weekly reset time. A teammate's reset tells you nothing about yours."
+      ],
+      [
+        "One pool for every app",
+        "Usage in claude.ai, Claude Code and Claude Desktop all counts toward the same weekly limit."
+      ],
+      [
+        "Weekly vs the five-hour session",
+        "The session limit starts with your first message and resets in full five hours later. The weekly limit keeps counting across every session in between."
+      ],
+      [
+        "How a week runs out early",
+        "Say your weekly row reads 80% on Wednesday and resets Saturday at 7 AM. Three busy sessions on Thursday can take it to 100% even though each session reset on time. Each session reset gave you a fresh five hours, but none of them touched the week. From that point the weekly row is the one that decides when you can work again, and the session rows stop mattering until Saturday. Look at the weekly row before a long task, not only the session."
+      ],
+      [
+        "Fable and the all-models week together",
+        "When your plan shows a Fable week, you have two weekly numbers to watch. A Fable row at 95% and an all-models row at 50% are two separate limits. Running out of Fable leaves the other models available until the all-models week fills. Running out of the all-models week stops everything until its reset. They do not add up, and they can reset at different times, so read the reset on each row."
+      ],
+      [
+        "Claude Code weekly limits changed in 2026",
+        "From May 13 to September 13, 2026, Anthropic raised Claude Code weekly limits by 50% for Pro, Max and Team plans. Since September 14, 2026, Claude Code weekly limits are 25% higher than before the promotion. The five-hour session limit did not change. Anthropic also says it may adjust usage limits to manage capacity, so check your current numbers with /usage rather than an old screenshot or post."
+      ],
+      [
+        "Watching the week from the menu bar",
+        "AI Usage Menu reads the same /usage output Claude Code shows you, without a cookie or API key. The Dock icon draws the session as the upper ring and the week as the lower ring, colored by how much you've used. The window shows the reset time for each weekly row, including Fable, and a pace line that tells you whether you'll run out before the reset. When a limit is full, the menu bar and Dock count down to the reset."
+      ]
+    ],
+    "sources": [
+      [
+        "Anthropic: Usage and length limits",
+        "https://support.claude.com/en/articles/11647753-usage-and-length-limits"
+      ],
+      [
+        "Anthropic: Claude Code May to September 2026 weekly limits promotion",
+        "https://support.claude.com/en/articles/15910845-claude-code-mayaugust-2026-weekly-limits-promotion"
+      ]
+    ],
+    "keywords": [
+      "claude weekly limits",
+      "claude weekly limit",
+      "claude weekly limit reset time",
+      "claude opus weekly limit",
+      "claude fable weekly limit",
+      "when does claude weekly limit reset"
+    ]
+  },
+  "claude-code-limits": {
+    "title": "Claude Code Limits: Session, Weekly and Fable",
+    "meta": "Claude Code shares one usage limit with claude.ai: a five-hour session and a weekly cap. See how /usage reports them and how the 2026 weekly raise works now.",
+    "h1": "Claude Code limits, explained",
+    "answer": "On a Pro, Max or Team plan, Claude Code has no limits of its own: it shares one pool with claude.ai and Claude Desktop. That pool has a session limit that resets five hours after your first message, a weekly limit, and on some plans a weekly Fable limit. Run /usage in Claude Code to see all three.",
+    "primary": "claude code limits",
+    "faqs": [
+      [
+        "Does Claude Code have separate limits from claude.ai?",
+        "No. Anthropic says usage across claude.ai, Claude Code and Claude Desktop counts toward the same limit."
+      ],
+      [
+        "How do I see my Claude Code limits?",
+        "Run /usage inside Claude Code. It shows the session, the weekly limit and any model-specific weekly rows with their reset times."
+      ],
+      [
+        "Are Claude Code weekly limits higher now?",
+        "Yes. Since September 14, 2026, Claude Code weekly limits are 25% higher than before Anthropic's May to September 2026 promotion, which raised them by 50% while it ran."
+      ],
+      [
+        "What happens when I hit a Claude Code limit?",
+        "You can wait for the reset or upgrade your plan. With usage credits turned on, Anthropic says your work continues on credits instead of stopping."
+      ],
+      [
+        "Do Claude Code limits apply with an API key?",
+        "No. With an API key, Claude Code is billed per use and has no plan limits to show. Anthropic points API-key users to /cost for spend."
+      ]
+    ],
+    "steps": [
+      "Open Claude Code and enter /usage.",
+      "Find the row closest to full and note its reset time.",
+      "Install AI Usage Menu to see the same rows in your menu bar and Dock without running /usage."
+    ],
+    "sections": [
+      [
+        "One pool, three apps",
+        "Claude Code, claude.ai and Claude Desktop draw from the same usage limit on your plan."
+      ],
+      [
+        "The five-hour session",
+        "The session starts with your first message and resets in full five hours later. Verified Ultra accounts have no five-hour limit."
+      ],
+      [
+        "The weekly limit",
+        "The weekly limit covers all models and resets at a fixed time each week assigned to your account."
+      ],
+      [
+        "The Fable week",
+        "Some plans add a separate weekly limit for Fable, shown as its own row in /usage."
+      ],
+      [
+        "What /usage shows",
+        "Inside Claude Code, /usage prints each limit as a percentage with its reset time: the session, the all-models week and any model-specific week such as Fable. It reads your account and doesn't spend any usage. Because claude.ai and Claude Desktop share the pool, a long chat in the browser moves the same numbers you see in the terminal. If the numbers look higher than your coding explains, check your other Claude apps."
+      ],
+      [
+        "The 2026 weekly raise",
+        "Anthropic ran a promotion from May 13 to September 13, 2026 that made Claude Code weekly limits 50% higher for Pro, Max and Team plans. It ended at 11:59 PM Pacific on September 13. Starting September 14, 2026, Claude Code weekly limits are 25% higher than they were before the promotion. The five-hour session limit was not part of either change. Old posts quoting the promotion numbers no longer match today's limits."
+      ],
+      [
+        "When Claude Code says you hit a limit",
+        "First find which limit is full. If it's the session, the reset is at most five hours away. If it's the weekly limit, the reset could be days away, and a fresh session won't help. If it's the Fable week, other models still work until the all-models week fills. Anthropic's options are to wait, upgrade, or let usage credits carry the work if you've turned them on."
+      ],
+      [
+        "Keeping the limits in view",
+        "AI Usage Menu runs the same /usage check for you in the background and shows the result in your Mac menu bar and Dock. There is no cookie, API key or sign-in to paste. The Claude Code tab shows every row with its reset time, a pace line for whether you'll run out first, and what's filling the window, such as long sessions or subagent models."
+      ]
+    ],
+    "sources": [
+      [
+        "Anthropic: Usage and length limits",
+        "https://support.claude.com/en/articles/11647753-usage-and-length-limits"
+      ],
+      [
+        "Anthropic: Claude Code May to September 2026 weekly limits promotion",
+        "https://support.claude.com/en/articles/15910845-claude-code-mayaugust-2026-weekly-limits-promotion"
+      ],
+      [
+        "Anthropic: Models, usage and limits in Claude Code",
+        "https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code"
+      ]
+    ],
+    "keywords": [
+      "claude code limits",
+      "claude code limit",
+      "claude code rate limit",
+      "claude code limit reached",
+      "claude code session limit"
+    ]
+  },
+  "claude-guest-pass": {
+    "title": "Claude 7-Day Pass: How the Guest Pass Works",
+    "meta": "A Claude guest pass gives someone new to paid Claude seven free days of Pro, with Claude Code included. See who can send one and what happens on day eight.",
+    "h1": "The Claude 7-day guest pass, explained",
+    "answer": "A Claude guest pass gives someone who has never paid for Claude seven days of the Pro plan for free, including Claude Code, Cowork and Claude Design. Eligible Pro, Max and Ultra subscribers send them. The guest adds a payment method at signup, and the pass turns into a paid Pro plan on day eight unless it's canceled first.",
+    "primary": "claude 7 day pass",
+    "faqs": [
+      [
+        "How long is a Claude guest pass?",
+        "Seven days of the Claude Pro plan, free."
+      ],
+      [
+        "Who can send a guest pass?",
+        "Anthropic says eligible Pro, Max and Ultra subscribers get a limited number. Its terms add that, unless an offer says otherwise, the sender must have been subscribed for at least 31 days."
+      ],
+      [
+        "Who can use one?",
+        "Only people new to paid Claude. The terms say the guest must never have had a paid subscription or a free trial of any Claude product, and it's one pass per person and account."
+      ],
+      [
+        "Do I need a card for the 7-day pass?",
+        "Yes. You enter payment details at signup, but you are not charged unless you keep Claude after the seven days."
+      ],
+      [
+        "What happens on day eight?",
+        "The pass continues as a paid Pro plan at the standard price unless you cancel before the trial ends."
+      ],
+      [
+        "Does the guest pass include Claude Code?",
+        "Yes. Anthropic says the pass includes Claude Code, Cowork and Claude Design."
+      ]
+    ],
+    "steps": [
+      "Accept the pass and sign in to Claude Code with that account.",
+      "Run /usage to see the Pro session and weekly limits you have.",
+      "Install AI Usage Menu to watch both limits in your menu bar for the rest of the week."
+    ],
+    "sections": [
+      [
+        "Seven days of Pro",
+        "The pass is a free seven-day trial of the Claude Pro plan."
+      ],
+      [
+        "Claude Code included",
+        "Pro on the pass includes Claude Code, Cowork and Claude Design."
+      ],
+      [
+        "New to paid Claude only",
+        "Guests must never have had a paid Claude plan or a Claude free trial before."
+      ],
+      [
+        "Converts on day eight",
+        "Unless you cancel before the seven days end, the pass becomes a paid Pro plan."
+      ],
+      [
+        "How a pass gets sent",
+        "An eligible Pro, Max or Ultra subscriber sends it from /passes in Claude Code, from Claude settings, from the Cowork tab in Claude Desktop settings, or from Claude Design settings. Each subscriber has a limited number, handed out first come, first served. Passes have no cash value and can't be transferred. Anthropic can change or end the program at any time, so check its guest pass page for the current offer."
+      ],
+      [
+        "Your limits during the seven days",
+        "The pass puts you on the Pro plan, so you get Pro's usage limits: a session limit that resets five hours after your first message and a weekly limit. Claude Code, claude.ai and Claude Desktop all count toward the same limits. Your weekly reset is a fixed time Anthropic assigns to your account, so it may land inside your seven days or after them. Check Settings > Usage or run /usage in Claude Code to see where you stand."
+      ],
+      [
+        "Getting the most from seven days",
+        "A week goes fast if you hit the weekly limit on day three. Look at the weekly row before a big task, not just the session. Start a new conversation for a new task so old context isn't carried along, and keep long sessions for work that needs them. Note the date your pass ends in your calendar so you decide on day seven, not after the charge."
+      ],
+      [
+        "Watching your pass week live",
+        "AI Usage Menu is free and reads the same /usage output Claude Code shows you, so it works on a guest pass the moment Claude Code is signed in. There is no cookie or API key to paste. The menu bar shows your session or weekly number, and the Dock icon turns into two rings for the session and the week, so you can see how much of your seven days of Pro is left in your limits."
+      ]
+    ],
+    "sources": [
+      [
+        "Anthropic: Claude Code, Cowork and Design guest passes",
+        "https://support.claude.com/en/articles/13456702-claude-code-claude-cowork-and-claude-design-guest-passes"
+      ],
+      [
+        "Anthropic: Guest pass terms",
+        "https://www.anthropic.com/legal/guest-pass-terms"
+      ],
+      [
+        "Anthropic: Usage and length limits",
+        "https://support.claude.com/en/articles/11647753-usage-and-length-limits"
+      ]
+    ],
+    "keywords": [
+      "claude 7 day pass",
+      "claude guest pass",
+      "claude free trial",
+      "claude pro free trial",
+      "claude guest pass terms"
+    ]
+  },
+  "codex-5-hour-limit": {
+    "title": "Codex 5-Hour Limit: How It Works With the Week",
+    "meta": "Codex on ChatGPT Plus has a window that resets every five hours, beside a weekly cap. See how the two interact, how to check both and what to do at the limit.",
+    "h1": "The Codex 5-hour limit, explained",
+    "answer": "Codex on ChatGPT Plus and Business plans has a usage window that resets every five hours, and weekly limits can also apply. Codex work in your terminal and in the cloud shares the same allowance. OpenAI says Pro plans currently have no five-hour limit. Check yours with /status in the Codex CLI or on the Codex usage page.",
+    "primary": "codex 5 hour limit",
+    "faqs": [
+      [
+        "How long is the Codex limit window?",
+        "Five hours. OpenAI gives estimates of local messages per five-hour period for Plus and Business, and says they are estimates, not fixed message counts."
+      ],
+      [
+        "Does ChatGPT Pro have a Codex 5-hour limit?",
+        "OpenAI's pricing page says Pro plans currently have no five-hour limit."
+      ],
+      [
+        "Is there a weekly Codex limit too?",
+        "OpenAI says weekly limits may also apply. When you hit either one, you wait for that window's reset or buy credits."
+      ],
+      [
+        "How do I check my Codex 5-hour window?",
+        "Run /status during a Codex CLI session, or open the Codex usage page in ChatGPT settings."
+      ],
+      [
+        "What happens at the limit?",
+        "Plus and Pro users can buy additional credits. OpenAI says an agent already working on a turn may finish it, subject to fair use."
+      ],
+      [
+        "Does the 5-hour limit apply to a Codex API key?",
+        "No. OpenAI says Codex sessions on an API key use API pricing, not your ChatGPT plan's allowance, so the five-hour window and weekly limits don't apply there. AI Usage Menu shows plan limits, so an API-key account has none to show."
+      ]
+    ],
+    "steps": [
+      "Run /status in the Codex CLI to see the five-hour and weekly windows.",
+      "Open chatgpt.com/codex/settings/usage for the account view.",
+      "Install AI Usage Menu to see both windows in your menu bar and Dock."
+    ],
+    "sections": [
+      [
+        "Five hours, then reset",
+        "Plus and Business plans have a usage window that resets every five hours."
+      ],
+      [
+        "A weekly cap beside it",
+        "OpenAI says weekly limits may also apply, on their own clock."
+      ],
+      [
+        "One allowance for local and cloud",
+        "Codex in your terminal and Codex cloud tasks draw from the same plan allowance."
+      ],
+      [
+        "Pro: no five-hour limit for now",
+        "OpenAI's pricing page says Pro plans currently have no five-hour limit."
+      ],
+      [
+        "Why the five-hour window came back",
+        "In July 2026 OpenAI temporarily removed the five-hour window for ChatGPT Plus, which left only the weekly quota. TechRepublic reported that OpenAI restored it on August 25, 2026, saying the window spreads out demand while keeping a generous weekly allowance. Limits like this change, so check OpenAI's pricing page and your own /status reading rather than an older post."
+      ],
+      [
+        "How the two windows interact",
+        "Say /status shows the five-hour window at 90% and the week at 40%. You have a little room now and a lot left this week, so waiting for the five-hour reset gets you going again. Flip it around, with the week at 95% and the five-hour window at 20%, and a fresh window won't last: the weekly limit will stop you soon, and only its own reset helps. Read both numbers before starting a long Codex task."
+      ],
+      [
+        "When you hit the Codex limit",
+        "Find which window is full first. If it's the five-hour window, the reset is at most five hours away. If it's the week, the wait can be days. OpenAI lets Plus and Pro users buy more credits to keep going, and Business, Edu and Enterprise workspaces can buy workspace credits. A turn the agent has already started may finish, subject to fair use."
+      ],
+      [
+        "Seeing both windows without asking",
+        "Each Codex session writes your current limits into its local log on your Mac. AI Usage Menu reads that log, so it shows the five-hour and weekly windows with their reset times without a cookie, an API key or an extra request. The Codex tab sits next to Claude Code in the same window, and the Dock rings work the same way for both."
+      ]
+    ],
+    "sources": [
+      [
+        "OpenAI: Codex pricing and usage limits",
+        "https://learn.chatgpt.com/docs/pricing"
+      ],
+      [
+        "TechRepublic: OpenAI brings back the 5-hour Codex limit for ChatGPT Plus (Aug 26, 2026)",
+        "https://www.techrepublic.com/article/news-openai-five-hour-codex-limit-chatgpt-plus/"
+      ]
+    ],
+    "keywords": [
+      "codex 5 hour limit",
+      "codex five hour limit",
+      "codex 5 hour window",
+      "codex limit reset",
+      "chatgpt plus codex 5 hour limit"
     ]
   },
   "open-source": {
