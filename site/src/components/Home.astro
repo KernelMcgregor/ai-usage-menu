@@ -27,7 +27,7 @@ const stepIcons = ['download-simple','magnifying-glass','gauge'];
   <div class="hero-art">
     <div class="stage" role="img" aria-label="AI Usage Menu showing the Claude Code session at 30 percent and the weekly limit at 57 percent, each with its own reset time, beside the menu bar reading and the Dock icon.">
       
-      <span class="chip chip-bar chip-tr" aria-hidden="true"><svg viewBox="0 0 20 16" width="18" height="15" class="tone-ok"><rect x="1" y="9" width="4.6" height="7" rx="1.4" fill="#34D399"/><rect x="7.7" y="5" width="4.6" height="11" rx="1.4" fill="#ffffff40"/><rect x="14.4" y="1" width="4.6" height="15" rx="1.4" fill="#ffffff40"/></svg><span>30%<small>in your menu bar</small></span></span>
+      <span class="chip chip-bar chip-tr" aria-hidden="true"><span class="mb-level chip-level" style="--v:30"><i></i></span><span>30%<small>in your menu bar</small></span></span>
       <AppPanel contrib contribRows={2} lean decorative/>
       
       <span class="dock-float dock-bl" aria-hidden="true"><DockTile session={30} week={57} size={96}/></span>

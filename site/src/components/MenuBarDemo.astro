@@ -1,5 +1,5 @@
 ---
-// A Mac menu bar with the AI Usage Menu gauge stepping through the three health states.
+// A Mac menu bar with the AI Usage Menu level bar stepping through the three health states.
 import Icon from './Icon.astro';
 import Ring from './Ring.astro';
 import DockTile from './DockTile.astro';
@@ -8,7 +8,7 @@ const states = [[30,'Healthy','tone-ok'],[72,'Nearing the limit','tone-warn'],[9
 <div class="menubar-demo" data-menubar>
   <div class="mb-wall">
     <div class="mb-bar" aria-hidden="true">
-      <span class="mb-gauge tone-warn" data-mb-gauge><svg viewBox="0 0 20 16"><rect class="g-bar b1" x="1" y="9" width="4.6" height="7" rx="1.4"/><rect class="g-bar b2" x="7.7" y="5" width="4.6" height="11" rx="1.4"/><rect class="g-bar b3" x="14.4" y="1" width="4.6" height="15" rx="1.4"/></svg><span data-mb-value>72%</span></span>
+      <span class="mb-gauge tone-warn" data-mb-gauge style="--v:72"><span class="mb-level"><i></i></span><span data-mb-value>72%</span></span>
       <Icon name="wifi-high"/><Icon name="battery-high"/><span>Mon 12:10 PM</span>
     </div>
     <div class="mb-pop tone-warn" data-mb-pop aria-hidden="true">

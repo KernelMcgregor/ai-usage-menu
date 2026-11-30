@@ -48,15 +48,11 @@ struct Thresholds: Equatable, Codable {
     var red = 85
     func tier(_ value: Double) -> Int { value >= Double(red) ? 3 : value >= Double(amber) ? 2 : 1 }
 
-    func color(_ value: Double, sweep: Bool = false) -> NSColor {
-        let colors = ["mint", "amber", "danger"]
-        let level = tier(value) - 1
-        let end = NSColor(named: colors[level])!.usingColorSpace(.sRGB)!
-        guard sweep && level > 0 else { return end }
-        let boundary = level == 1 ? amber : red
-        let band = max(1, min(6, level == 1 ? red - amber : 100 - red))
-        let fraction = min(1, (value - Double(boundary)) / Double(band))
-        return NSColor(named: colors[level - 1])!.usingColorSpace(.sRGB)!.blended(withFraction: fraction, of: end) ?? end
+    /// One solid color per level, everywhere (window rings, Dock, summary dot): green below amber,
+    /// amber from it, red from red. No blend between levels; a mix of green and amber read as a
+    /// color that isn't in the palette (Nav, 2026-11-27).
+    func color(_ value: Double) -> NSColor {
+        NSColor(named: ["mint", "amber", "danger"][tier(value) - 1])!.usingColorSpace(.sRGB)!
     }
 }
 

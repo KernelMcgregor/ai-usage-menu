@@ -24,22 +24,44 @@ private actor SampleProvider: Provider {
 
 final class UsageStoreTests: XCTestCase {
     @MainActor func testAlertThresholdsAndResetAreIndependentPerProviderAndCycle() {
-        let start = Date(timeIntervalSince1970: 1000)
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let hour: TimeInterval = 3600
         var ledger: [String: Double] = [:]
-        func count(_ percent: Double, _ second: Double, _ end: Double, provider: String = "claude") -> Int {
+        func alerts(_ percent: Double, _ at: TimeInterval, _ end: TimeInterval, provider: String = "claude") -> [String] {
             let reset = start.addingTimeInterval(end)
             let window = LimitWindow(label: "Session", usedPercent: percent, resetsAt: reset, windowMinutes: 300, source: provider)
-            return AppServices.notices(for: window, providerID: provider, reset: reset, now: start.addingTimeInterval(second),
-                                       thresholds: [75,90], resetsEnabled: true, ledger: &ledger).count
+            return AppServices.notices(for: window, providerID: provider, reset: reset, now: start.addingTimeInterval(at),
+                                       thresholds: [75, 90], resetsEnabled: true, ledger: &ledger).map(\.body)
         }
-        XCTAssertEqual(count(74, 0, 60), 0)
-        XCTAssertEqual(count(76, 1, 60), 1)
-        XCTAssertEqual(count(95, 2, 60), 1)
-        XCTAssertEqual(count(95, 3, 60), 0)
-        XCTAssertEqual(count(95, 3, 60, provider: "codex"), 2)
-        XCTAssertEqual(count(95, 60, 60), 1)
-        XCTAssertEqual(count(95, 61, 60), 0)
-        XCTAssertEqual(count(95, 62, 120), 2)
+        XCTAssertEqual(alerts(74, 0, 5 * hour), [])
+        XCTAssertEqual(alerts(76, 60, 5 * hour), ["Session usage reached 75%."])
+        XCTAssertEqual(alerts(95, 120, 5 * hour), ["Session usage reached 90%."])
+        XCTAssertEqual(alerts(95, 180, 5 * hour), [])
+        XCTAssertEqual(alerts(95, 180, 5 * hour, provider: "codex"), ["Session usage reached 90%."], "both levels at once: one alert, the highest")
+        XCTAssertEqual(alerts(95, 5 * hour, 5 * hour), ["Session has reset."])
+        XCTAssertEqual(alerts(95, 5 * hour + 60, 5 * hour), [])
+        XCTAssertEqual(alerts(95, 5 * hour + 120, 10 * hour), ["Session usage reached 90%."], "a new window alerts again")
+    }
+
+    // 2026-11-27: Fable at 100% kept alerting "reached 85%", because the same reset came back as
+    // 7:00:00, 6:59:59 and 6:59:00 and each one counted as a new week.
+    @MainActor func testAResetTimeThatJittersIsOneWindowAndAFullLimitSaysSo() {
+        let start = Date(timeIntervalSince1970: 2_000_000)
+        let reset = start.addingTimeInterval(14 * 3600)
+        var ledger: [String: Double] = [:]
+        func alerts(_ percent: Double, _ at: TimeInterval, _ jitter: TimeInterval) -> [String] {
+            let when = reset.addingTimeInterval(jitter)
+            let window = LimitWindow(label: "Current week (Fable)", usedPercent: percent, resetsAt: when, windowMinutes: nil, source: "Claude Code")
+            return AppServices.notices(for: window, providerID: "claude", reset: when, now: start.addingTimeInterval(at),
+                                       thresholds: [60, 85], resetsEnabled: true, ledger: &ledger).map(\.body)
+        }
+        XCTAssertEqual(alerts(100, 0, 0), ["Current week (Fable) limit reached."])
+        XCTAssertEqual(alerts(100, 300, -1), [], "6:59:59 is the same week")
+        XCTAssertEqual(alerts(100, 600, -60), [], "6:59 is the same week")
+        XCTAssertEqual(alerts(100, 900, 0), [])
+        XCTAssertEqual(alerts(100, 14 * 3600 - 90, -60), [], "a reading that puts the reset at 6:59")
+        XCTAssertEqual(alerts(100, 14 * 3600 - 30, 0), [], "no reset alert at 6:59:30 while this reading still says 7:00")
+        XCTAssertEqual(alerts(100, 14 * 3600 + 60, 0), ["Current week (Fable) has reset."])
     }
 
     @MainActor func testRefreshCoalescingAndFailedReadReplacesPriorValues() async throws {

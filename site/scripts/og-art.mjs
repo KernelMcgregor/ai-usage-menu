@@ -33,10 +33,10 @@ try {
     await page.evaluate((title, BG) => {
       document.querySelectorAll('[data-reveal],[data-ring],[data-bars],[data-dock],[data-reveal-draw],[data-term]').forEach(e => e.classList.add('in'));
       document.querySelectorAll('[data-count]').forEach(e => { e.innerHTML = e.dataset.count + '<small>%</small>'; });
-      // One consistent reading everywhere on the card: 30% session (one bar lit, Dock 30, window 30%).
+      // One consistent reading everywhere on the card: 30% session (level bar at 30, Dock 30, window 30%).
       const bar = document.querySelector('.menubar-demo .mb-bar');
       const gauge = bar.querySelector('[data-mb-gauge]');
-      gauge.className = 'mb-gauge tone-ok';
+      gauge.className = 'mb-gauge tone-ok'; gauge.style.setProperty('--v', 30);
       gauge.querySelector('[data-mb-value]').textContent = '30%';
       const dock = document.querySelector('.home .dock-float .dock-tile');
       const win = document.querySelector('.home .stage .app-panel');
@@ -60,8 +60,6 @@ try {
         .v-bar{position:absolute;top:0;left:0;right:0;transform-origin:top right;transform:scale(2.6);width:calc(1200px/2.6);margin-left:calc(1200px - 1200px/2.6);z-index:4}
         .v-bar .mb-bar{backdrop-filter:none;background:#0e1026e6;color:#fff}
         .v-bar .mb-bar > :not(.mb-gauge){opacity:.25}
-        .v-bar .mb-gauge .g-bar{fill:#ffffff47}
-        .v-bar .mb-gauge.tone-ok .b1{fill:#fff}
         .v-win{position:absolute;right:50px;top:160px;transform-origin:top right;transform:scale(1.6)}
         .v-win .app-panel{width:400px;box-shadow:0 30px 80px #0009}
         .v-dock{position:absolute;left:64px;top:400px;width:180px;z-index:3}
