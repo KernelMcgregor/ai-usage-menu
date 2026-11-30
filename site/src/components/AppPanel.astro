@@ -20,7 +20,7 @@ const data = {
     meta:[['Plan','Claude subscription'],['CLI version','2.1.330']]
   },
   codex: {
-    updated:'Updated 3h ago', summary:['tone-stale','Session 72% used · resets in 1h 29m'], stale:true,
+    updated:'Updated 3h ago', summary:['tone-warn','Session 72% used · resets in 1h 29m'],
     rows:[['Session',72,'Resets in 1h 29m · 5:34 PM',null,.66],['Weekly',57,'Resets in 3d 23h · Fri 4:04 PM',null,.43]],
     note:'From your last Codex session 3h ago. Numbers update when you use Codex again.',
     meta:[['Plan','Plus']]
@@ -28,7 +28,7 @@ const data = {
 };
 const contributing = [['Start fresh when you switch tasks','98%','/clear',98],['Review sessions active over many hours','90%','whole sessions with requests in 8 or more separate hours',90],['Check which models your subagents use','89%','share covers whole sessions, not only subagents',89],['Trim INDEX.md','22%','19k tokens per request',22]].slice(0, contribRows);
 const views = interactive ? ['claude','codex'] : [tab];
-const tabs = [['claude','Claude Code',claudeGlyph,'tone-ok'],['codex','Codex',codexGlyph,'tone-stale']];
+const tabs = [['claude','Claude Code',claudeGlyph,'tone-ok'],['codex','Codex',codexGlyph,'tone-ok']];
 ---
 <div class:list={["app-panel",{lean}]} data-panel aria-hidden={decorative?'true':undefined}>
   <div class="ap-head"><img src={mark} width="30" height="30" alt="AI Usage Menu"/><div><b>AI Usage Menu</b><small data-updated>{data[tab].updated}</small></div><span class="ap-tools"><Icon name="arrows-clockwise"/><Icon name="gear-six"/><Icon name="x"/></span></div>

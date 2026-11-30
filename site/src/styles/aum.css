@@ -782,8 +782,6 @@ figure.dataflow{margin:0 auto}
 .show{background:none;border:0;border-radius:0;padding:clamp(8px,2vw,16px)}
 .show::before{inset:10%;opacity:.14;filter:blur(70px)}
 .figure .show{min-height:0}
-.dock-tile .arc-tip{transition:opacity .4s var(--ease) 1.2s}
-.js .dock-tile:not(.in) .arc-tip{opacity:0}
 /* Key facts: a spec sheet, label beside value, one hairline per row. */
 .specs{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:start}
 .specs .sec-head{margin:0;position:sticky;top:96px}

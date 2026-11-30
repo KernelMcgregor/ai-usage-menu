@@ -1,20 +1,17 @@
 ---
 import {uid} from '../data/uid.mjs';
 // The Dock icon, drawn as SVG to match app/Sources/DockIconRenderer.swift: the short upper arc follows
-// the session, the long lower arc follows the week. Near a threshold the arc's tip turns amber or red.
+// the session, the long lower arc follows the week. Each arc is one solid color for its own level,
+// green, amber from 60% and red from 85% (the app's default thresholds, solid since 1.1.0).
 // "two" shows both numbers: the session small on top, the week large below.
 const {session, week, size=160, label, two=false} = Astro.props;
-const tone = v => v >= 90 ? '#FF5C8A' : v >= 70 ? '#FFBB24' : '#34D399';
+const tone = v => v >= 85 ? '#FF5C8A' : v >= 60 ? '#FFBB24' : '#34D399';
 const cx = 50, cy = 52, r = 31;
 const pt = a => [cx + r*Math.cos(a*Math.PI/180), cy + r*Math.sin(a*Math.PI/180)].map(n=>+n.toFixed(2));
 const arc = (from, to) => { const [x1,y1]=pt(from),[x2,y2]=pt(to); const large = (to-from) > 180 ? 1 : 0; return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`; };
 const upper = arc(212, 328), lower = arc(-10, 190);
 const upLen = +(2*Math.PI*r*(116/360)).toFixed(2), lowLen = +(2*Math.PI*r*(200/360)).toFixed(2);
-// Fill is mint; past 70% the last stretch of the filled arc takes the warning color, like the app's gradient tip.
-const seg = (len, v, delay) => {
-  const fill = len*v/100, tip = v >= 70 ? Math.min(fill, len*0.14) : 0;
-  return {fill:+fill.toFixed(2), tip:+tip.toFixed(2), color:tone(v), delay};
-};
+const seg = (len, v, delay) => ({fill:+(len*Math.min(v,100)/100).toFixed(2), color:tone(v), delay});
 const up = seg(upLen, session, 0), low = seg(lowLen, week, .15);
 const id = uid('dk');
 ---
@@ -28,8 +25,7 @@ const id = uid('dk');
   <path d={upper} fill="none" stroke="#ffffff1c" stroke-width="7" stroke-linecap="round"/>
   <path d={lower} fill="none" stroke="#ffffff1c" stroke-width="7" stroke-linecap="round"/>
   {[[upper,upLen,up],[lower,lowLen,low]].map(([d,len,s])=><>
-    <path class="arc" d={d} fill="none" stroke="#34D399" stroke-width="7" stroke-linecap="round" style={`--len:${len};stroke-dasharray:${len};stroke-dashoffset:${(len-s.fill).toFixed(2)};transition-delay:${s.delay}s`}/>
-    {s.tip>0 && <path class="arc-tip" d={d} fill="none" stroke={s.color} stroke-width="7" stroke-linecap="round" style={`stroke-dasharray:${s.tip} ${len*2};stroke-dashoffset:${(-(s.fill-s.tip)).toFixed(2)}`}/>}
+    <path class="arc" d={d} fill="none" stroke={s.color} stroke-width="7" stroke-linecap="round" style={`--len:${len};stroke-dasharray:${len};stroke-dashoffset:${(len-s.fill).toFixed(2)};transition-delay:${s.delay}s`}/>
   </>)}
   {two
     ? <><text x="50" y="45" text-anchor="middle" fill="#fff" font-family="Inter Variable, system-ui, sans-serif" font-weight="700" font-size="15">{session}</text><text x="50" y="67" text-anchor="middle" fill="#fff" font-family="Inter Variable, system-ui, sans-serif" font-weight="700" font-size="21" letter-spacing="-.5">{week}</text></>
