@@ -373,7 +373,7 @@ private struct LimitRow: View {
         let percent = limit.percent(at: now)
         // A reading from an earlier Codex session keeps its colors: within a window usage only
         // changes when Codex is used, so the numbers still hold (the note under the rows says so).
-        let tint = percent.map { Color(nsColor: thresholds.color($0, sweep: true)) } ?? Color("textSecondary")
+        let tint = percent.map { Color(nsColor: thresholds.color($0)) } ?? Color("textSecondary")
         let fraction = min(1, max(0, (percent ?? 0) / 100))
         let elapsed = Pace.elapsedFraction(limit, at: now)
         let pace = stale ? nil : Pace.evaluate(limit, at: now)

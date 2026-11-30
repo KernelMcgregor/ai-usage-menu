@@ -22,16 +22,16 @@ import mark from '../../../brand/02-logos/mark/mark-gradient.svg?url';
 import release from '../data/release.json';
 import repoConfig from '../data/repo.json';
 import comparison from '../data/compare.json';
-import {compatibility,labels,pathFor,dmgUrl,repo} from '../data/shared.mjs';
+import {compatibility,labels,pathFor,dmgUrl,repo,guides,icons} from '../data/shared.mjs';
 const {p, id, date, dateLabel, stepsName, sections} = Astro.props;
 const installTitle = repoConfig.homebrewPublished ? 'Install three ways' : 'Install two ways';
-const guide = ['claude-code-usage','codex-usage','claude-usage-limits'].includes(id);
+const guide = guides.includes(id);
 const anchor = h => h.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // Guides: the short sections become "the essentials" cards; the long questions read as prose.
 const essentials = guide ? sections.filter(([,b])=>b.split(/\s+/).length < 60) : [];
 const longform = guide ? sections.filter(([,b])=>b.split(/\s+/).length >= 60) : sections;
-const essentialsTitle = {'claude-code-usage':'Claude Code usage at a glance','codex-usage':'Codex usage at a glance','claude-usage-limits':'The limits at a glance'}[id];
-const eyebrow = {'claude-code-usage':['terminal-window','Claude Code guide'],'codex-usage':['code','Codex guide'],'claude-usage-limits':['gauge','Usage limits guide'],'open-source':['git-branch','Open source · MIT'],privacy:['lock-simple','Privacy & Legal'],compare:['scales','Comparison'],download:['download-simple','Free download']}[id];
+const essentialsTitle = {'claude-code-usage':'Claude Code usage at a glance','codex-usage':'Codex usage at a glance','claude-usage-limits':'The limits at a glance','claude-weekly-limits':'The weekly limit at a glance','claude-code-limits':'Claude Code limits at a glance','claude-guest-pass':'The guest pass at a glance','codex-5-hour-limit':'The 5-hour window at a glance'}[id];
+const eyebrow = {'claude-code-usage':['terminal-window','Claude Code guide'],'codex-usage':['code','Codex guide'],'claude-usage-limits':['gauge','Usage limits guide'],'claude-weekly-limits':['calendar-check','Weekly limits guide'],'claude-code-limits':['timer','Claude Code limits guide'],'claude-guest-pass':['calendar-blank','Guest pass guide'],'codex-5-hour-limit':['hourglass','Codex guide'],'open-source':['git-branch','Open source · MIT'],privacy:['lock-simple','Privacy & Legal'],compare:['scales','Comparison'],download:['download-simple','Free download']}[id];
 const essIcons = ['eye','app-window','stack','terminal-window','gear-six','coins'];
 // Visuals placed between long sections, per page (index = after that many long sections).
 const visuals = {
@@ -51,6 +51,7 @@ const colIcons = [null,'file-code','key','tag','@claude','@codex','squares-four'
     <span class="eyebrow" data-reveal>{id==='claude-code-usage'?<ProviderLogo id="claude" class="ic"/>:id==='codex-usage'?<ProviderLogo id="codex" class="ic"/>:<Icon name={eyebrow[0]}/>}{eyebrow[1]}</span>
     <h1 data-reveal style="--d:1">{p.h1}</h1>
     <p class="lead" data-reveal style="--d:2">{p.answer}</p>
+    {guide && <p class="checked" data-reveal style="--d:2"><Icon name="calendar-check"/>Last checked <time datetime={date}>{dateLabel}</time> against {id.startsWith('codex')?"OpenAI's":"Anthropic's"} own pages</p>}
     <div class="actions" data-reveal style="--d:3"><a class="btn btn-primary" href={dmgUrl} data-cta="hero">{id==='download'?'Download the signed DMG':'Download free for Mac'}<Icon name="download-simple"/></a><a class="btn btn-ghost" href={repo} data-cta="read-code">Read the code<Icon name="arrow-up-right"/></a></div>
     {id==='download' && <p class="hero-note" data-reveal style="--d:4"><span><Icon name="check-circle"/>macOS 13 or later</span><span><Icon name="check-circle"/>Apple silicon and Intel</span><span><Icon name="check-circle"/>Free</span></p>}
     {id==='download' && <p class="autodl" data-autodl={dmgUrl}><Icon name="download-simple"/><span>Your download should start automatically. If it doesn't, <a href={dmgUrl} data-cta="autodl-fallback">download AI Usage Menu</a>.</span></p>}
@@ -59,7 +60,9 @@ const colIcons = [null,'file-code','key','tag','@claude','@codex','squares-four'
   <div class="hero-art" data-reveal style="--d:2">
     {id==='claude-code-usage' && <div class="stage"><span class="chip chip-tl" aria-hidden="true"><ProviderLogo id="claude"/><span>Claude Code<small>/usage, read for you</small></span></span><AppPanel rows3/><span class="dock-float" aria-hidden="true"><DockTile session={94} week={57} size={124}/></span></div>}
     {id==='codex-usage' && <div class="stage"><span class="chip chip-tl" aria-hidden="true"><ProviderLogo id="codex"/><span>Codex<small>ChatGPT plans</small></span></span><AppPanel tab="codex"/><span class="dock-float" aria-hidden="true"><DockTile session={72} week={57} size={124}/></span></div>}
-    {id==='claude-usage-limits' && <div class="stage"><ResetTimeline/></div>}
+    {['claude-usage-limits','claude-weekly-limits','claude-guest-pass'].includes(id) && <div class="stage"><ResetTimeline/></div>}
+    {id==='claude-code-limits' && <div class="stage"><span class="chip chip-tl" aria-hidden="true"><ProviderLogo id="claude"/><span>Claude Code<small>/usage, read for you</small></span></span><AppPanel rows3/><span class="dock-float" aria-hidden="true"><DockTile session={94} week={57} size={124}/></span></div>}
+    {id==='codex-5-hour-limit' && <div class="stage"><span class="chip chip-tl" aria-hidden="true"><ProviderLogo id="codex"/><span>Codex<small>5-hour window</small></span></span><AppPanel tab="codex"/><span class="dock-float" aria-hidden="true"><DockTile session={72} week={57} size={124}/></span></div>}
     {id==='privacy' && <div class="stage"><DataFlow/></div>}
     {id==='open-source' && <div class="stage"><div class="filecard" aria-hidden="true"><header><img src={mark} width="26" height="26" alt="AI Usage Menu"/>navbuildz/ai-usage-menu<span>MIT</span></header>{[['Claude Code reader','app/Sources/ClaudeCodeProvider.swift'],['Codex session reader','app/Sources/CodexProvider.swift'],['Update check','app/Sources/Updater/UpdateService.swift'],['Network source test','app/Tests/ProviderTests.swift']].map(([t,f])=><div class="file"><Icon name="file-code"/><div>{t}<small>{f}</small></div></div>)}</div></div>}
     {id==='compare' && <div class="stage"><div class="spec" aria-hidden="true"><header><img src={mark} width="30" height="30" alt="AI Usage Menu"/>AI Usage Menu<span>MIT</span></header>{[['Usage source',ours[1]],['Uses your login tokens','No'],['Price',ours[3]],['@claude','Yes'],['@codex','Yes'],['Live Dock gauge','Yes'],['Activity breakdown','Yes']].map(([k,v])=><div class="spec-row"><span>{k.startsWith('@')?<><ProviderLogo id={k.slice(1)}/>{k==='@claude'?'Claude Code':'Codex'}</>:k}</span><b>{v==='Yes'?<><Icon name="check-circle"/>Yes</>:v==='No'?<><Icon name="shield-check"/>No</>:v}</b></div>)}</div></div>}
@@ -114,6 +117,6 @@ const colIcons = [null,'file-code','key','tag','@claude','@codex','squares-four'
 
 {p.faqs.length>0 && <div class="sec"><Faq faqs={p.faqs} id={id} headingId="frequently-asked-questions"/></div>}
 
-<section class="sec-tight explore" aria-labelledby="explore-h"><h2 id="explore-h">Explore AI Usage Menu</h2><div class="related">{Object.keys(labels).filter(k=>k!==id).map(k=><a href={k==='download'?dmgUrl:pathFor(k)} data-cta={k==='download'?'explore':undefined}><Icon name={{home:'app-window','claude-code-usage':'terminal-window','codex-usage':'code','claude-usage-limits':'gauge','open-source':'git-branch',privacy:'lock-simple',compare:'scales',download:'download-simple'}[k]}/>{labels[k]}</a>)}</div></section>
+<section class="sec-tight explore" aria-labelledby="explore-h"><h2 id="explore-h">Explore AI Usage Menu</h2><div class="related">{Object.keys(labels).filter(k=>k!==id).map(k=><a href={k==='download'?dmgUrl:pathFor(k)} data-cta={k==='download'?'explore':undefined}><Icon name={icons[k]}/>{labels[k]}</a>)}</div></section>
 <p class="revision"><Icon name="calendar-check"/>{guide||id==='compare'?'Last checked':'Last updated'} <time datetime={date}>{dateLabel}</time></p>
 <div class="sec-tight"><CtaBand/></div>

@@ -64,11 +64,11 @@ AI Usage Menu is a free, MIT-licensed Mac app that shows your **Claude Code usag
 
 ### Your Claude and Codex limits, at a glance in the menu bar
 
-Each window has its own percentage and reset time. The menu bar gauge lights one mint bar while you are healthy, two amber bars as you near the limit and three red bars near capacity. Show one combined item, or one item per provider so Claude and Codex stay visible together.
+Each window has its own percentage and reset time. In the menu bar, a small level bar fills as you use more. Turn on two numbers and the session and the week each get their own bar. Show one combined item, or one item per provider so Claude and Codex stay visible together.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/menu-bar-dark.png">
-  <img src="docs/readme/menu-bar-light.png" width="640" alt="Mac menu bar with the AI Usage Menu gauge at 72 percent, a popover showing the session nearing its limit with the reset time, and the three health states: healthy, nearing the limit and near capacity">
+  <img src="docs/readme/menu-bar-light.png" width="640" alt="Mac menu bar with the AI Usage Menu level bar at 72 percent, a popover showing the session nearing its limit with the reset time, and the three health states: healthy, nearing the limit and near capacity">
 </picture>
 
 ### A Dock icon that fills as you go
@@ -174,7 +174,7 @@ The project is generated from `app/project.yml`; after changing targets or build
 
 ## Settings
 
-- **Menu bar:** one combined item that follows the most constrained reading, or one item per provider. Show the gauge alone or add the percentage. Choose the 5-hour or weekly number.
+- **Menu bar:** one combined item that follows the most constrained reading, or one item per provider. Show the level bar alone or add the percentage. Choose the 5-hour or weekly number.
 - **Dock:** show it or hide it, one number or two, and its own System, Light or Dark appearance. Auto keeps both arcs on the provider closest to its limit.
 - **Refresh:** every 5 minutes by default, or 2, 10, 15 or 30. Manual, wake and Codex file-change refreshes work on their own.
 - **Alerts and launch at login** are optional, and so is the update check.

@@ -225,9 +225,6 @@ html[data-theme=dark] .mb-bar{background:#0e1026b3;border-color:#ffffff1a;color:
 .mb-bar .ic{width:15px;height:15px;opacity:.85}
 .mb-gauge{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;background:#14162914;font-variant-numeric:tabular-nums}
 html[data-theme=dark] .mb-gauge{background:#ffffff1f}
-.mb-gauge svg{width:17px;height:17px}
-.mb-gauge .g-arc{stroke:var(--tone);transition:stroke .5s var(--ease)}
-.mb-gauge .g-bar{fill:var(--tone);transition:fill .5s var(--ease)}
 .mb-pop{position:absolute;top:44px;right:16px;width:min(270px,70%);padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-3);font:500 13px/1.35 'Inter Variable',sans-serif}
 .mb-pop .row{display:flex;align-items:center;gap:12px}
 .mb-pop b{display:block;font-size:14px}
@@ -437,6 +434,8 @@ footer.site{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);bac
 .sources small{color:var(--faint)}
 .revision{display:flex;align-items:center;gap:8px;margin:0;color:var(--faint);font-size:.86rem}
 .revision .ic{width:15px;height:15px}
+.hero-copy .checked{display:block;margin:-6px 0 18px;color:var(--faint);font-size:.88rem;line-height:1.5}
+.hero-copy .checked .ic{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
 .verify-code{margin:14px 0 0;padding:16px 18px;border-radius:14px;background:#0b0e20;color:#e7e3ff;border:1px solid #ffffff14;font:500 .85rem/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .legal-block h3{margin:18px 0 6px;font-size:1.05rem}
 
@@ -827,7 +826,6 @@ figure.dataflow{margin:0 auto}
 .ap-contrib header>span.seg{margin-left:auto;display:inline-flex;padding:2px;border-radius:999px;background:var(--p-card);border:1px solid var(--p-line);color:var(--p-muted);font-size:9.5px;font-weight:600}
 .ap-contrib header>span.seg span{padding:3px 7px;border-radius:999px;color:var(--p-muted)}
 .ap-contrib header>span.seg span.on{background:#7c5cff;color:#fff}
-.mb-gauge svg{width:16px;height:13px}
 
 /* ---------- Pointer-reactive illustrations ---------- */
 .tilt{--rx:0;--ry:0;perspective:1100px}
@@ -893,10 +891,11 @@ figure.dataflow{margin:0 auto}
   .compare th:first-child,.compare td:first-child{padding-left:14px}
 }
 .band .flow,.band-inline .flow{min-height:560px}
-/* Menu bar glyph: one lit bar when healthy, two when nearing the limit, three near capacity. */
-.mb-gauge .g-bar{fill:color-mix(in srgb,currentColor 28%,transparent)}
-/* Single-color like the app: lit bars in the menu bar's own color, the rest faint (Nav 2026-11-23). */
-.mb-gauge.tone-ok .b1,.mb-gauge.tone-warn .b1,.mb-gauge.tone-warn .b2,.mb-gauge.tone-hot .g-bar{fill:currentColor}
+/* Menu bar glyph: a level bar as in the app (1.1.1, Nav 2026-11-29), a faint track and a fill as long
+   as the usage, single-color in the menu bar's own color. */
+.mb-level{position:relative;display:inline-block;width:16px;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 30%,transparent)}
+.mb-level i{position:absolute;inset:0 auto 0 0;width:max(4px,calc(var(--v) * 1%));border-radius:inherit;background:currentColor;transition:width .5s var(--ease)}
+.chip-level{width:18px;height:5px;margin-right:2px;color:#fff}
 .feedback{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:start;padding:24px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1)}
 .feedback h2{font-size:1.3rem;margin:0 0 6px}
 .feedback .actions{grid-column:2}

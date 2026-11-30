@@ -144,23 +144,33 @@ final class AppServices: NSObject, ObservableObject, UNUserNotificationCenterDel
         if original != ledger { defaults.set(ledger, forKey: "usageAlertCycles") }
     }
 
+    /// Reset times within this of each other are one window. Claude Code gives the same reset as
+    /// "Sat 7:00 AM", as a cached timestamp (6:59:59) and as "resets in 14h 24m" (6:59), and each one
+    /// used to start a new cycle and repeat the alert (Nav, 2026-11-27). Real resets are 5 h or more apart.
+    static let sameCycle: TimeInterval = 3600
+
     static func notices(for limit: LimitWindow, providerID: String, reset: Date, now: Date,
                         thresholds: [Int], resetsEnabled: Bool, ledger: inout [String: Double]) -> [(id: String, body: String)] {
         let key = providerID + "/" + limit.label + "/"
         let cycle = reset.timeIntervalSince1970
+        func same(_ stored: Double?, _ value: Double) -> Bool { stored.map { abs($0 - value) < sameCycle } ?? false }
         var result: [(id: String, body: String)] = []
-        if let prior = ledger[key], now.timeIntervalSince1970 >= prior, ledger[key+"reset"] != prior, resetsEnabled {
+        // A reset is announced once the stored reset time has passed, unless this reading still puts
+        // that same reset ahead (the stored time was a minute early).
+        if let prior = ledger[key], now.timeIntervalSince1970 >= prior, !same(ledger[key+"reset"], prior),
+           !(same(prior, cycle) && now < reset), resetsEnabled {
             result.append((key+"reset", limit.label + " has reset."))
             ledger[key+"reset"] = prior
         }
         guard let percent = limit.percent(at: now) else { return result }
         ledger[key] = cycle
-        for threshold in thresholds where percent >= Double(threshold) {
-            let id = key + String(threshold)
-            if ledger[id] != cycle {
-                ledger[id] = cycle
-                result.append((id, "\(limit.label) usage reached \(threshold)%."))
-            }
+        // Every level crossed this cycle is recorded, and only the highest is announced, so a jump
+        // straight to 100% is one notification that says so, not one per level.
+        let crossed = thresholds.filter { percent >= Double($0) && !same(ledger[key + String($0)], cycle) }
+        for threshold in crossed { ledger[key + String(threshold)] = cycle }
+        if let top = crossed.max() {
+            let body = percent >= 100 ? "\(limit.label) limit reached." : "\(limit.label) usage reached \(top)%."
+            result.append((key + String(top), body))
         }
         return result
     }

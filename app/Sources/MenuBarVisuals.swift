@@ -1,22 +1,28 @@
 import AppKit
 
-// Drawing for the menu bar item: the three-bar gauge, the provider glyph and the
+// Drawing for the menu bar item: the level bars, the provider glyph and the
 // one- or two-number label. Pure functions of the current reading and options.
 
 @MainActor
 enum MenuGauge {
-    /// Three rising bars, one color. Solid bars show the usage tier (1 low, 2 medium, 3 high,
-    /// from the health thresholds); the rest are faint. It is a template image, so macOS draws it
-    /// black or white to match the menu bar, in light, dark and tinted wallpapers alike.
+    /// One level bar: a faint full-width track and a solid fill as long as the usage, the same
+    /// track-and-fill look as the Dock rings (Nav picked bars over three rising bars, 2026-11-29).
+    static func drawBar(percent: Double, in rect: NSRect, color: NSColor) {
+        let radius = rect.height / 2
+        color.withAlphaComponent(0.3).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+        var fill = rect
+        fill.size.width = max(rect.height, rect.width * CGFloat(min(max(percent, 0), 100)) / 100)
+        color.setFill()
+        NSBezierPath(roundedRect: fill, xRadius: radius, yRadius: radius).fill()
+    }
+
+    /// The single-number icon: one level bar. It is a template image, so macOS draws it black or
+    /// white to match the menu bar, in light, dark and tinted wallpapers alike.
     static func image(percent: Double, thresholds: Thresholds, appearance: NSAppearance? = nil) -> NSImage {
         let tier = thresholds.tier(percent)
         let image = NSImage(size: .init(width: 18, height: 18), flipped: false) { _ in
-            let heights: [CGFloat] = [6, 10, 14]
-            for (index, height) in heights.enumerated() {
-                let rect = NSRect(x: 2 + CGFloat(index) * 5, y: 2, width: 3.6, height: height)
-                NSColor.black.withAlphaComponent(index < tier ? 1 : 0.28).setFill()
-                NSBezierPath(roundedRect: rect, xRadius: 1.2, yRadius: 1.2).fill()
-            }
+            drawBar(percent: percent, in: NSRect(x: 2, y: 7, width: 14, height: 4), color: .black)
             return true
         }
         image.isTemplate = true
@@ -100,12 +106,23 @@ struct MenuItemVisual {
             NSAttributedString(string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: index == 0 ? 9 : 10, weight: .semibold), .foregroundColor: foreground])
         }
         let width = ceil(strings.map { $0.size().width }.max() ?? 0)
-        image = NSImage(size: NSSize(width: 21 + width, height: 22), flipped: false) { _ in
-            let rect = NSRect(x: 0, y: 2, width: 18, height: 18)
-            symbol?.draw(in: rect)
-            if symbol?.isTemplate == true { foreground.setFill(); rect.fill(using: .sourceAtop) }
+        // Without a provider glyph, two level bars stand beside the two numbers: session on top,
+        // week below. A full window (counting down) draws a full bar.
+        let levels = [(pair.session, pair.sessionLeft), (pair.weekly, pair.weeklyLeft)].map { percent, left in left != nil ? 100 : percent }
+        let bars = provider == nil
+        let textX: CGFloat = bars ? 20 : 21
+        image = NSImage(size: NSSize(width: textX + width, height: 22), flipped: false) { _ in
+            if bars {
+                for (level, middle) in zip(levels, [CGFloat(15.5), 6]) {
+                    MenuGauge.drawBar(percent: level ?? 0, in: NSRect(x: 1, y: middle - 1.6, width: 14, height: 3.2), color: foreground.withAlphaComponent(level == nil ? 0.5 : 1))
+                }
+            } else {
+                let rect = NSRect(x: 0, y: 2, width: 18, height: 18)
+                symbol?.draw(in: rect)
+                if symbol?.isTemplate == true { foreground.setFill(); rect.fill(using: .sourceAtop) }
+            }
             for (index, string) in strings.enumerated() {
-                string.draw(at: NSPoint(x: 21 + (width - string.size().width) / 2, y: index == 0 ? 10 : -1))
+                string.draw(at: NSPoint(x: textX + (width - string.size().width) / 2, y: index == 0 ? 10 : -1))
             }
             return true
         }

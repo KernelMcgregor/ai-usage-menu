@@ -77,7 +77,7 @@
       const show = k => {
         i = k; const [v, name, tone] = states[k];
         [gauge, pop, ring].forEach(el => { el.classList.remove('tone-ok', 'tone-warn', 'tone-hot'); el.classList.add(tone); });
-        value.textContent = v + '%'; label.textContent = name; ring.style.setProperty('--v', v); num.innerHTML = v + '<small>%</small>';
+        gauge.style.setProperty('--v', v); value.textContent = v + '%'; label.textContent = name; ring.style.setProperty('--v', v); num.innerHTML = v + '<small>%</small>';
         legend.forEach((l, n) => l.classList.toggle('on', n === k));
       };
       legend.forEach((l, n) => { l.addEventListener('mouseenter', () => { clearInterval(timer); show(n); }); l.addEventListener('mouseleave', run); });
