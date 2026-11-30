@@ -8,3 +8,5 @@ xcuserdata/
 /site/.astro/
 /handoff/soak-24h.txt
 /handoff/
+# Generated HTML for the kit images (build.mjs writes it with local file paths).
+/marketing/listing-kit/src/
