@@ -27,6 +27,6 @@ if(!home && p.steps.length)graph.push({'@type':'HowTo',name:stepsName,url,descri
 const sections=p.sections.filter(([heading])=>heading!==stepsName).filter(([heading])=>id!=='open-source'||!['Changelog','Read the code that touches your data','Install three ways'].includes(heading));
 const dateLabel=new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'}).format(new Date(date));
 ---
-<Layout id={id} title={p.title} meta={p.meta} graph={graph} art={undefined}>
+<Layout id={id} title={p.title} shareTitle={p.shareTitle} meta={p.meta} graph={graph} art={undefined}>
 {home ? <Home p={p} id={id} date={date} dateLabel={dateLabel}/> : <Reader p={p} id={id} date={date} dateLabel={dateLabel} stepsName={stepsName} sections={sections}/>}
 </Layout>
