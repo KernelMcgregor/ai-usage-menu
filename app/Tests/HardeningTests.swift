@@ -6,6 +6,51 @@ final class HardeningTests: XCTestCase {
     private func date(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
 
     // [A1] Only Claude Code's cost summary means "no plan". Anything else is an unknown format.
+    /// PR #6: a folder or an app bundle is never a Claude Code path, even though its x bit is set.
+    func testOnlyARegularExecutableFileIsRunnable() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("runnable-\(UUID().uuidString)")
+        let app = dir.appendingPathComponent("Claude.app"), plain = dir.appendingPathComponent("notes.txt"), tool = dir.appendingPathComponent("claude")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: plain)
+        try Data("#!/bin/sh\n".utf8).write(to: tool)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: app.path), "the old check accepted a folder")
+        XCTAssertFalse(LocalCommand.isRunnable(app.path))
+        XCTAssertFalse(LocalCommand.isRunnable(plain.path))
+        XCTAssertFalse(LocalCommand.isRunnable(dir.appendingPathComponent("missing").path))
+        XCTAssertTrue(LocalCommand.isRunnable(tool.path))
+    }
+
+    /// The desktop app's own Claude Code: newest version first, compared as numbers (2.1.10 after 2.1.9).
+    func testDesktopBundledCLIsNewestVersionFirst() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("claude-code-\(UUID().uuidString)")
+        for version in ["2.1.9", "2.1.10"] { try FileManager.default.createDirectory(at: root.appendingPathComponent("\(version)/b1"), withIntermediateDirectories: true) }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = ClaudeCodeProvider.desktopBundledCLIs(root: root)
+        XCTAssertEqual(paths, ["2.1.10", "2.1.9"].map { root.appendingPathComponent("\($0)/b1/claude.app/Contents/MacOS/claude").path })
+        XCTAssertEqual(ClaudeCodeProvider.desktopBundledCLIs(root: root.appendingPathComponent("none")), [])
+    }
+
+    /// Only loggedIn false with authMethod "none" means signed out; API key and cloud sign-ins keep their screen.
+    func testAuthStatusSignedOut() {
+        XCTAssertTrue(ClaudeCodeProvider.signedOut(authStatus: #"{"loggedIn": false, "authMethod": "none", "apiProvider": "firstParty"}"#))
+        XCTAssertFalse(ClaudeCodeProvider.signedOut(authStatus: #"{"loggedIn": true, "authMethod": "claude.ai", "email": "x"}"#))
+        XCTAssertFalse(ClaudeCodeProvider.signedOut(authStatus: #"{"loggedIn": true, "authMethod": "api_key"}"#))
+        XCTAssertFalse(ClaudeCodeProvider.signedOut(authStatus: #"{"loggedIn": false}"#))
+        XCTAssertFalse(ClaudeCodeProvider.signedOut(authStatus: "Not JSON"))
+    }
+
+    /// The sign-in command works as shown: plain `claude` for the usual installs, the quoted full path otherwise.
+    func testLoginCommandForEachInstall() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        XCTAssertEqual(ClaudeCodeProvider.loginCommand(for: URL(fileURLWithPath: "/opt/homebrew/bin/claude")), "claude auth login")
+        XCTAssertEqual(ClaudeCodeProvider.loginCommand(for: URL(fileURLWithPath: home + "/.local/bin/claude")), "claude auth login")
+        XCTAssertEqual(ClaudeCodeProvider.loginCommand(for: URL(fileURLWithPath: home + "/Library/Application Support/Claude/claude-code/2.1.332/b/claude.app/Contents/MacOS/claude")),
+                       "\"$HOME/Library/Application Support/Claude/claude-code/2.1.332/b/claude.app/Contents/MacOS/claude\" auth login")
+        XCTAssertEqual(ClaudeCodeProvider.loginCommand(for: URL(fileURLWithPath: "/srv/tools/claude")), "\"/srv/tools/claude\" auth login")
+    }
+
     func testOnlyCostSummaryMeansNoPlan() {
         let now = date("2026-11-23T20:00:00Z")
         let summary = "Estimated cost:        $0.0000\nTotal duration (API):  0s\nUsage:                 0 input, 0 output"

@@ -909,7 +909,7 @@
     "faqs": [
       [
         "Does AI Usage Menu read my Claude token or Keychain?",
-        "No. AI Usage Menu never reads your Keychain and never uses, stores or sends a Claude or ChatGPT login token, cookie or API key. It runs Claude Code's own /usage command and reads Codex's local session log, decoding only the auth_mode value of ~/.codex/auth.json."
+        "No. AI Usage Menu never reads your Keychain and never uses, stores or sends a Claude or ChatGPT login token, cookie or API key. It runs Claude Code's own /usage command and reads Codex's local session log, decoding only the auth_mode value of ~/.codex/auth.json. When Claude Code looks signed out, it also runs claude auth status and reads only whether you are signed in and how."
       ],
       [
         "Can I check my Claude usage without a session cookie?",
