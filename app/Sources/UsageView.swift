@@ -106,6 +106,9 @@ struct UsageView: View {
     /// When set, the panel shows the update banner and a red dot on the Settings button.
     var updates: UpdateService? = nil
     var openUpdate: () -> Void = {}
+    /// Token analytics for the Claude tab; nil hides the strip.
+    var tokens: TokenStats? = nil
+    var openAnalytics: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var contentHeight: CGFloat = 200
     private var provider: (any Provider)? { store.enabled.first { $0.id == navigation.provider } ?? store.enabled.first }
@@ -153,7 +156,7 @@ struct UsageView: View {
                 }
             }.buttonStyle(.plain).accessibilityLabel("AI Usage Menu website").fixedSize()
             Spacer(minLength: 4).frame(height: 32).overlay(HeaderDragArea())
-            HeaderButton(help: "Refresh (⌘R)", label: "Refresh usage", action: store.refreshAll) {
+            HeaderButton(help: "Refresh (⌘R)", label: "Refresh usage", action: { store.refreshAll(); tokens?.refresh() }) {
                 RefreshGlyph(running: !store.active.isEmpty && !reduceMotion)
             }
             HeaderButton(help: "Settings (⌘,)", label: "Settings", action: settings) {
@@ -246,6 +249,9 @@ struct UsageView: View {
                 } else {
                     ProviderMessage(snapshot: snapshot, provider: provider,
                                     allMissing: store.enabled.allSatisfy { store.snapshots[$0.id]?.state == .notInstalled }) { store.refresh(provider) }
+                }
+                if provider.id == "claude", let tokens {
+                    TokenSummaryStrip(stats: tokens, open: openAnalytics)
                 }
                 if !snapshot.details.isEmpty {
                     ViewThatFits(in: .horizontal) {

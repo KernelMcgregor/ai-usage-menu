@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var window: NSWindow?
     private var settingsWindow: NSWindow?
     private var updateWindow: NSWindow?
+    private var analyticsWindow: NSWindow?
+    private let tokens = TokenStats()
     private var appearance: NSKeyValueObservation?
     private var eventMonitor: Any?
     private let dockTile = DockTileController()
@@ -81,6 +83,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             }
             tick.tolerance = 5
             RunLoop.main.add(tick, forMode: .common)
+            // Token analytics read only new transcript lines, so a read every few minutes is cheap.
+            tokens.refresh()
+            let tokenTick = Timer(timeInterval: 300, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tokens.refresh(ifOlderThan: 240) }
+            }
+            tokenTick.tolerance = 30
+            RunLoop.main.add(tokenTick, forMode: .common)
             if !UserDefaults.standard.bool(forKey: "onboardingComplete") { showWelcome() }
             else if preferences.options.placement == .hidden { showSettings() }
         }
@@ -123,6 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         popover.contentViewController?.view.appearance = popover.appearance
         window?.appearance = theme
         settingsWindow?.appearance = theme
+        analyticsWindow?.appearance = theme
     }
 
     private func applyPreferences() {
@@ -193,7 +203,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let controller = NSHostingController(rootView: UsageView(store: store, preferences: preferences, navigation: navigation, settings: { [weak self] in self?.showSettings() }, close: { [weak self] in
             guard let self else { return }
             if navigation === panelNavigation { popover.performClose(nil) } else { window?.close() }
-        }, fitsContent: inPopover, updates: services.updates, openUpdate: { [weak self] in self?.showUpdateWindow() }))
+        }, fitsContent: inPopover, updates: services.updates, openUpdate: { [weak self] in self?.showUpdateWindow() },
+           tokens: tokens, openAnalytics: { [weak self] in self?.showAnalytics() }))
         // The popover follows the view's size, so short tabs and messages leave no empty block.
         if inPopover { controller.sizingOptions = [.preferredContentSize] }
         return controller
@@ -210,6 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if id != "auto" { panelNavigation.select(id) }
         else if case let .value(_, glyph) = store.menuValue("auto", options: preferences.options), let winner = store.enabled.first(where: { $0.glyph == glyph }) { panelNavigation.select(winner.id) }
         store.opened()
+        tokens.refresh(ifOlderThan: 60)
         popover.contentViewController = usage(panelNavigation)
         popover.contentViewController?.view.appearance = popover.appearance
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
@@ -305,6 +317,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// The Token Analytics window: lifetime, weekly and daily tokens, a calendar, time-of-day patterns and more.
+    @objc func showAnalytics() {
+        popover.performClose(nil)
+        tokens.refresh(ifOlderThan: 30)
+        if analyticsWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: AnalyticsView(stats: tokens)))
+            w.title = "Token Analytics"
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            w.titlebarAppearsTransparent = true
+            w.backgroundColor = NSColor(named: "background")
+            w.appearance = preferences.options.theme.appearance
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 1000, height: 800))
+            w.center()
+            // Restores the last size and position, if there is one.
+            w.setFrameAutosaveName("TokenAnalytics")
+            analyticsWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        analyticsWindow?.makeKeyAndOrderFront(nil)
+    }
+
     @objc func showSettings() {
         if let welcome { welcome.makeKeyAndOrderFront(nil); return }
         services.syncLogin()
@@ -325,6 +359,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func handle(_ event: NSEvent) -> Bool {
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.command, .shift],
+           event.charactersIgnoringModifiers?.lowercased() == "a" {
+            showAnalytics()
+            return true
+        }
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command {
             switch event.charactersIgnoringModifiers {
             case "w":
@@ -359,7 +398,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         NSApp.activate(ignoringOtherApps: true)
         _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
     }
-    @objc func refresh() { store.refreshAll() }
+    @objc func refresh() { store.refreshAll(); tokens.refresh() }
     @objc func reportBug() { NSWorkspace.shared.open(AppLinks.bugReport) }
     @objc func requestFeature() { NSWorkspace.shared.open(AppLinks.featureRequest) }
     @objc func typeFire() { NSWorkspace.shared.open(URL(string: "https://typefire.app")!) }
@@ -381,7 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if let available = services.updates.available {
             menu.addItem(withTitle: "Update to \(available.version)…", action: #selector(showUpdateWindow), keyEquivalent: "").target = self
         }
-        for (name, action) in [("Refresh", #selector(refresh)), ("Settings…", #selector(showSettings)), ("Quit", #selector(NSApplication.terminate(_:)))] {
+        for (name, action) in [("Token Analytics…", #selector(showAnalytics)), ("Refresh", #selector(refresh)), ("Settings…", #selector(showSettings)), ("Quit", #selector(NSApplication.terminate(_:)))] {
             menu.addItem(withTitle: name, action: action, keyEquivalent: "").target = name == "Quit" ? NSApp : self
         }
         return menu
@@ -394,6 +433,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         main.addItem(root)
         menu.addItem(withTitle: "About AI Usage Menu", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "").target = NSApp
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Token Analytics…", action: #selector(showAnalytics), keyEquivalent: "A").target = self
         menu.addItem(withTitle: "Refresh", action: #selector(refresh), keyEquivalent: "r").target = self
         menu.addItem(withTitle: "Report a Bug…", action: #selector(reportBug), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Request a Feature…", action: #selector(requestFeature), keyEquivalent: "").target = self

@@ -19,6 +19,7 @@
 		1E0D67BBFD6F62EF9CC7300E /* UpdateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69F104CD2981BC6FD87C289F /* UpdateTests.swift */; };
 		204A99E3B615FD5ABCA7F125 /* DockIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5AB26B3512DD04D66BB5D0 /* DockIconRenderer.swift */; };
 		20AB7EBB5C8AA46ACBC6DE7B /* UsageStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572023DFA93649A7C5C05D16 /* UsageStoreTests.swift */; };
+		FAAF2DEDE388A4FAD266A13B /* TokenAnalyticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3B2577E58DA7340A014903 /* TokenAnalyticsTests.swift */; };
 		21C379269293AD4632C517E9 /* HardeningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5002F7E90C66DC883CB9AB0F /* HardeningTests.swift */; };
 		239876AFBE08957231FD4827 /* ClaudeCodeProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDF24D377F5A46B5B49325F /* ClaudeCodeProvider.swift */; };
 		25E79A6D064A7030F085CA94 /* auto-both-32.png in Resources */ = {isa = PBXBuildFile; fileRef = DEC0CD6811B9E869830CA73E /* auto-both-32.png */; };
@@ -47,6 +48,7 @@
 		75DF6361F93631F37AEBA664 /* ReleaseNotes.json in Resources */ = {isa = PBXBuildFile; fileRef = 6BEFAB5DFAFDB0788762EBC6 /* ReleaseNotes.json */; };
 		785BD15300C21AC99DC84304 /* auth-apikey.json in Resources */ = {isa = PBXBuildFile; fileRef = A2E1308D85A1649464AA3743 /* auth-apikey.json */; };
 		79FB7AC7FA24AD0DB5A7F569 /* rate-limits.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 05DE930E7F717DB4FAD614F4 /* rate-limits.jsonl */; };
+		CF3D8B21F08DEE7A39DC901C /* claude-transcript.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 854DDB487A1B3559BB3F3829 /* claude-transcript.jsonl */; };
 		7D2478BAD7F2D54C6A7612E9 /* DisplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 098286F2261C1F4226182F4C /* DisplayTests.swift */; };
 		81649378E2020E7A66498305 /* SoakTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E6E61B65C5FF87F7DFBA94 /* SoakTests.swift */; };
 		81BC81BA2CC9B43F6A4157D6 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85833BFB82AEF49C5BF217FB /* DisplaySettings.swift */; };
@@ -57,6 +59,12 @@
 		9D5E658C77993508F99C33B9 /* usage-94-32.png in Resources */ = {isa = PBXBuildFile; fileRef = 43EBDE88E836C54BAAA7F16D /* usage-94-32.png */; };
 		9FA5B6B70987A8FFD8C61A03 /* two-numbers-light-128.png in Resources */ = {isa = PBXBuildFile; fileRef = 54039F2C0EA37CCD40D588A4 /* two-numbers-light-128.png */; };
 		A02FF63B1DB66D3F770156A8 /* UsageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30C1B4901C696AACBF74A96 /* UsageDetails.swift */; };
+		CDF3DD191EA43004F18E052A /* ProjectGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */; };
+		0E9DF45F51BC0C65FC492F36 /* TokenLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */; };
+		AA628C2EE38635E914B4C994 /* TokenAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994675325BBE944555D21C7F /* TokenAnalytics.swift */; };
+		714525E8490B36D2245F6E60 /* ModelPricing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEAC92D247D80C644FFA4ABD /* ModelPricing.swift */; };
+		45545AA30E265AC151CE2305 /* ClaudeTokenLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17D30E254EC305117F779DC1 /* ClaudeTokenLog.swift */; };
+		5EB07DFB238874143AF87B41 /* AnalyticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE659B8D2BC4FF807429F8AE /* AnalyticsView.swift */; };
 		A07292B285DB37C4E43ED4F8 /* claude-api-key.txt in Resources */ = {isa = PBXBuildFile; fileRef = C65E7EC2A17D399EB29531A0 /* claude-api-key.txt */; };
 		A29760EC17997320592F8796 /* ScaffoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8385CC8F27CC989ACC010A5 /* ScaffoldTests.swift */; };
 		A2F6105C3B0CB41419D2BE67 /* UpdateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D1B513DBB59FF76345C657 /* UpdateViews.swift */; };
@@ -93,6 +101,7 @@
 /* Begin PBXFileReference section */
 		043ECCA049DC18468B7D5317 /* usage-100-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "usage-100-32.png"; sourceTree = "<group>"; };
 		05DE930E7F717DB4FAD614F4 /* rate-limits.jsonl */ = {isa = PBXFileReference; path = "rate-limits.jsonl"; sourceTree = "<group>"; };
+		854DDB487A1B3559BB3F3829 /* claude-transcript.jsonl */ = {isa = PBXFileReference; path = "claude-transcript.jsonl"; sourceTree = "<group>"; };
 		098286F2261C1F4226182F4C /* DisplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayTests.swift; sourceTree = "<group>"; };
 		0DC56782C118267B967D8C95 /* light-37-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "light-37-128.png"; sourceTree = "<group>"; };
 		0E033F4C8F5BFEBFCB83E283 /* PanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelTests.swift; sourceTree = "<group>"; };
@@ -116,6 +125,7 @@
 		54039F2C0EA37CCD40D588A4 /* two-numbers-light-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "two-numbers-light-128.png"; sourceTree = "<group>"; };
 		56C03958B5C3962A41C4031F /* usage-0-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "usage-0-32.png"; sourceTree = "<group>"; };
 		572023DFA93649A7C5C05D16 /* UsageStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageStoreTests.swift; sourceTree = "<group>"; };
+		0B3B2577E58DA7340A014903 /* TokenAnalyticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenAnalyticsTests.swift; sourceTree = "<group>"; };
 		57D1B513DBB59FF76345C657 /* UpdateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateViews.swift; sourceTree = "<group>"; };
 		5874D395A2AA483DD8042429 /* usage-12-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "usage-12-128.png"; sourceTree = "<group>"; };
 		5C1787DC72FD89891C7D8AD5 /* usage-30-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "usage-30-32.png"; sourceTree = "<group>"; };
@@ -136,6 +146,12 @@
 		972786359BE0C5B36A6C1987 /* codex-stale-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "codex-stale-32.png"; sourceTree = "<group>"; };
 		A2E1308D85A1649464AA3743 /* auth-apikey.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "auth-apikey.json"; sourceTree = "<group>"; };
 		A30C1B4901C696AACBF74A96 /* UsageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageDetails.swift; sourceTree = "<group>"; };
+		EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectGrouping.swift; sourceTree = "<group>"; };
+		B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenLedger.swift; sourceTree = "<group>"; };
+		994675325BBE944555D21C7F /* TokenAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenAnalytics.swift; sourceTree = "<group>"; };
+		CEAC92D247D80C644FFA4ABD /* ModelPricing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPricing.swift; sourceTree = "<group>"; };
+		17D30E254EC305117F779DC1 /* ClaudeTokenLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeTokenLog.swift; sourceTree = "<group>"; };
+		DE659B8D2BC4FF807429F8AE /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsView.swift; sourceTree = "<group>"; };
 		A3E6E61B65C5FF87F7DFBA94 /* SoakTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoakTests.swift; sourceTree = "<group>"; };
 		A6169ECCD48F6D783C654937 /* UsageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageStore.swift; sourceTree = "<group>"; };
 		AE84A34415ED01798F6F95B8 /* ProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderTests.swift; sourceTree = "<group>"; };
@@ -199,6 +215,7 @@
 				A3E6E61B65C5FF87F7DFBA94 /* SoakTests.swift */,
 				69F104CD2981BC6FD87C289F /* UpdateTests.swift */,
 				572023DFA93649A7C5C05D16 /* UsageStoreTests.swift */,
+				0B3B2577E58DA7340A014903 /* TokenAnalyticsTests.swift */,
 				24F163FE6FE531D8D7DB2472 /* Fixtures */,
 				9385E5F528723D088AEA7DA6 /* Golden */,
 			);
@@ -213,6 +230,7 @@
 				20CCFB6492C8285788F58A65 /* claude-bedrock.txt */,
 				DA95929C7ACAD18C75A734A0 /* null-limits.jsonl */,
 				05DE930E7F717DB4FAD614F4 /* rate-limits.jsonl */,
+				854DDB487A1B3559BB3F3829 /* claude-transcript.jsonl */,
 				DE691EAB1A1A0C8D5F868A44 /* subscription.txt */,
 			);
 			path = Fixtures;
@@ -304,6 +322,12 @@
 				8E57B5E91F1166FF30686F51 /* Onboarding.swift */,
 				2261545334E0CE6AEBE3A2AA /* Provider.swift */,
 				A30C1B4901C696AACBF74A96 /* UsageDetails.swift */,
+				EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */,
+				B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */,
+				994675325BBE944555D21C7F /* TokenAnalytics.swift */,
+				CEAC92D247D80C644FFA4ABD /* ModelPricing.swift */,
+				17D30E254EC305117F779DC1 /* ClaudeTokenLog.swift */,
+				DE659B8D2BC4FF807429F8AE /* AnalyticsView.swift */,
 				A6169ECCD48F6D783C654937 /* UsageStore.swift */,
 				AF4171071B1CDC6A1CA8B42D /* UsageView.swift */,
 				151C1FF5810B84E9D912BCF3 /* Updater */,
@@ -434,6 +458,7 @@
 				1D4112B113EED3C73DB6CBE9 /* no-providers-32.png in Resources */,
 				AD082AA888BBBF5963FD067A /* null-limits.jsonl in Resources */,
 				79FB7AC7FA24AD0DB5A7F569 /* rate-limits.jsonl in Resources */,
+				CF3D8B21F08DEE7A39DC901C /* claude-transcript.jsonl in Resources */,
 				921D38747D3CE64A077B0F39 /* subscription.txt in Resources */,
 				1C79EF0B29B7EECFDF7F4695 /* two-numbers-dark-128.png in Resources */,
 				E0DAB80D1F5A45370D5A65BE /* two-numbers-dark-32.png in Resources */,
@@ -483,6 +508,7 @@
 				81649378E2020E7A66498305 /* SoakTests.swift in Sources */,
 				1E0D67BBFD6F62EF9CC7300E /* UpdateTests.swift in Sources */,
 				20AB7EBB5C8AA46ACBC6DE7B /* UsageStoreTests.swift in Sources */,
+				FAAF2DEDE388A4FAD266A13B /* TokenAnalyticsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -507,6 +533,12 @@
 				951EBBC34460FCD67463FB29 /* UpdateService.swift in Sources */,
 				A2F6105C3B0CB41419D2BE67 /* UpdateViews.swift in Sources */,
 				A02FF63B1DB66D3F770156A8 /* UsageDetails.swift in Sources */,
+				CDF3DD191EA43004F18E052A /* ProjectGrouping.swift in Sources */,
+				0E9DF45F51BC0C65FC492F36 /* TokenLedger.swift in Sources */,
+				AA628C2EE38635E914B4C994 /* TokenAnalytics.swift in Sources */,
+				714525E8490B36D2245F6E60 /* ModelPricing.swift in Sources */,
+				45545AA30E265AC151CE2305 /* ClaudeTokenLog.swift in Sources */,
+				5EB07DFB238874143AF87B41 /* AnalyticsView.swift in Sources */,
 				145602757EADE65F35A70415 /* UsageStore.swift in Sources */,
 				173D4A1E9034240A472C995A /* UsageView.swift in Sources */,
 			);
