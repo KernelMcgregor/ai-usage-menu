@@ -2,7 +2,9 @@ import Foundation
 
 // Token analytics for Claude Code.
 // Reads: Claude Code's local transcripts, ~/.claude/projects/**/*.jsonl. From each assistant line it decodes
-//   only timestamp, sessionId, cwd, message.id, message.model and message.usage. Message text is never decoded.
+//   only timestamp, sessionId, cwd, gitBranch, isSidechain, message.id, message.model and message.usage; from
+//   "ai-title" lines the session title Claude Code generated; from compaction lines only their id and time.
+//   Message text is never decoded.
 // Runs: nothing. Writes: nothing here (TokenLedger keeps the totals). Sends: nothing.
 
 /// Token counts for one message or any total of messages.
@@ -48,17 +50,35 @@ struct TokenEvent: Equatable, Sendable {
     let model: String
     /// The folder Claude Code ran in, with the home folder as ~ (see ProjectGrouping.folder).
     let folder: String
+    /// The branch Claude Code logged, or "" when it logged none or only "HEAD" (see GitBranchHistory).
+    let branch: String
+    /// True for a subagent's message, which runs in its own context.
+    let sidechain: Bool
     let session: String
     let counts: TokenCounts
+}
+
+/// What a transcript line can add to the ledger.
+enum TranscriptRecord: Equatable, Sendable {
+    case usage(TokenEvent)
+    /// The short title Claude Code gives a session, like "Fix lesson board rendering".
+    case title(session: String, title: String)
+    /// The conversation was compacted (summarized to free context).
+    case compaction(session: String, id: String, date: Date)
 }
 
 /// Turns one transcript line into a TokenEvent. Pure, so it is tested without files.
 enum ClaudeTokenParser {
     private struct Line: Decodable {
         let type: String?
+        let subtype: String?
+        let uuid: String?
         let timestamp: String?
         let sessionId: String?
         let cwd: String?
+        let gitBranch: String?
+        let isSidechain: Bool?
+        let aiTitle: String?
         let message: Message?
     }
 
@@ -83,9 +103,30 @@ enum ClaudeTokenParser {
     /// Placeholder messages Claude Code writes itself (for example after an interrupted request).
     static let ignoredModels: Set<String> = ["<synthetic>"]
 
+    static func record(from line: Data) -> TranscriptRecord? {
+        guard let decoded = try? JSONDecoder().decode(Line.self, from: line) else { return nil }
+        switch decoded.type {
+        case "assistant":
+            return event(decoded).map(TranscriptRecord.usage)
+        case "ai-title":
+            guard let session = decoded.sessionId, let title = decoded.aiTitle, !title.isEmpty else { return nil }
+            return .title(session: session, title: title)
+        case "system":
+            guard decoded.subtype == "compact_boundary", let session = decoded.sessionId, let id = decoded.uuid,
+                  let date = decoded.timestamp.flatMap(parseDate) else { return nil }
+            return .compaction(session: session, id: id, date: date)
+        default:
+            return nil
+        }
+    }
+
     static func event(from line: Data) -> TokenEvent? {
-        guard let decoded = try? JSONDecoder().decode(Line.self, from: line),
-              decoded.type == "assistant",
+        guard case .usage(let event)? = record(from: line) else { return nil }
+        return event
+    }
+
+    private static func event(_ decoded: Line) -> TokenEvent? {
+        guard decoded.type == "assistant",
               let message = decoded.message,
               let id = message.id,
               let usage = message.usage,
@@ -98,8 +139,9 @@ enum ClaudeTokenParser {
                                  cacheRead: usage.cache_read_input_tokens ?? 0,
                                  cacheWrite: usage.cache_creation_input_tokens ?? 0,
                                  cacheWriteHour: usage.cache_creation?.ephemeral_1h_input_tokens ?? 0)
+        let branch = decoded.gitBranch.flatMap { $0 == "HEAD" ? nil : $0 } ?? ""
         return TokenEvent(messageID: id, date: date, model: model, folder: ProjectGrouping.folder(fromCwd: decoded.cwd),
-                          session: decoded.sessionId ?? "", counts: counts)
+                          branch: branch, sidechain: decoded.isSidechain ?? false, session: decoded.sessionId ?? "", counts: counts)
     }
 
     static func parseDate(_ text: String) -> Date? {
@@ -119,7 +161,8 @@ struct ClaudeTranscriptScanner {
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects")
     }
 
-    private static let usageMarker = Data("\"usage\"".utf8)
+    /// Only lines with one of these are decoded; the rest (most of the file) are skipped unread.
+    private static let markers = [Data("\"usage\"".utf8), Data("\"ai-title\"".utf8), Data("compact_boundary".utf8)]
     private static let newline = UInt8(ascii: "\n")
     private static let chunkSize = 4 << 20
 
@@ -135,13 +178,13 @@ struct ClaudeTranscriptScanner {
         return found
     }
 
-    /// Reads complete lines from `offset` to the end of the file and returns the events found and the new offset.
+    /// Reads complete lines from `offset` to the end of the file and returns what they add and the new offset.
     /// A partly written last line is left for the next read.
-    func read(path: String, from offset: UInt64) -> (events: [TokenEvent], offset: UInt64) {
+    func read(path: String, from offset: UInt64) -> (records: [TranscriptRecord], offset: UInt64) {
         guard let handle = FileHandle(forReadingAtPath: path) else { return ([], offset) }
         defer { try? handle.close() }
         guard (try? handle.seek(toOffset: offset)) != nil else { return ([], offset) }
-        var events: [TokenEvent] = []
+        var records: [TranscriptRecord] = []
         var position = offset
         var pending = Data()
         while true {
@@ -149,12 +192,13 @@ struct ClaudeTranscriptScanner {
             pending.append(chunk)
             guard let lastNewline = pending.lastIndex(of: Self.newline) else { continue }
             let complete = pending[pending.startIndex...lastNewline]
-            for line in complete.split(separator: Self.newline, omittingEmptySubsequences: true) where line.range(of: Self.usageMarker) != nil {
-                if let event = ClaudeTokenParser.event(from: Data(line)) { events.append(event) }
+            for line in complete.split(separator: Self.newline, omittingEmptySubsequences: true)
+            where Self.markers.contains(where: { line.range(of: $0) != nil }) {
+                if let record = ClaudeTokenParser.record(from: Data(line)) { records.append(record) }
             }
             position += UInt64(complete.count)
             pending = Data(pending[pending.index(after: lastNewline)...])
         }
-        return (events, position)
+        return (records, position)
     }
 }

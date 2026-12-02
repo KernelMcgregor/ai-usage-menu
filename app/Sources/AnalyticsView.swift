@@ -114,6 +114,7 @@ struct AnalyticsView: View {
     @State private var metric: TokenMetric = .all
     @State private var project: String?
     @State private var editingRules = false
+    @State private var selected: SessionSummary?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -121,7 +122,7 @@ struct AnalyticsView: View {
             Divider()
             if let report = stats.report(for: project), !report.days.isEmpty {
                 ScrollView {
-                    AnalyticsContent(report: report, metric: metric).padding(20)
+                    AnalyticsContent(report: report, metric: metric) { selected = $0 }.padding(20)
                 }
             } else if stats.report != nil {
                 placeholder("No Claude Code activity yet", detail: "Token analytics appear after your first Claude Code session on this Mac.")
@@ -134,6 +135,9 @@ struct AnalyticsView: View {
         .frame(minWidth: 760, minHeight: 560)
         .sheet(isPresented: $editingRules) {
             ProjectRulesView(stats: stats) { editingRules = false }
+        }
+        .sheet(item: $selected) { session in
+            SessionDetailView(session: session) { selected = nil }
         }
         .onChange(of: stats.rules) { _ in
             // A rule can rename the project being shown; fall back to everything.
@@ -190,20 +194,31 @@ struct AnalyticsView: View {
 private struct AnalyticsContent: View {
     let report: TokenReport
     let metric: TokenMetric
+    var select: (SessionSummary) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            KPIRow(report: report, metric: metric)
-            CalendarCard(report: report, metric: metric)
-            TrendCard(report: report, metric: metric)
-            HStack(alignment: .top, spacing: 16) {
-                HourCard(report: report, metric: metric)
-                WeekdayCard(report: report, metric: metric)
+            // When: totals, days and hours.
+            Group {
+                KPIRow(report: report, metric: metric)
+                CalendarCard(report: report, metric: metric)
+                TrendCard(report: report, metric: metric)
+                FocusTimelineCard(report: report)
+                HStack(alignment: .top, spacing: 16) {
+                    HourCard(report: report, metric: metric)
+                    WeekdayCard(report: report, metric: metric)
+                }
+                PunchCard(report: report, metric: metric)
             }
-            PunchCard(report: report, metric: metric)
-            HStack(alignment: .top, spacing: 16) {
-                ProjectsCard(report: report, metric: metric)
-                RankedCard(title: "Models", subtitle: "Tokens and estimated API cost by model", items: report.models, metric: metric, limit: 6)
+            // Where: projects, branches and sessions.
+            Group {
+                HStack(alignment: .top, spacing: 16) {
+                    ProjectsCard(report: report, metric: metric)
+                    RankedCard(title: "Models", subtitle: "Tokens and estimated API cost by model", items: report.models, metric: metric, limit: 6)
+                }
+                BranchesCard(report: report, metric: metric)
+                BloatCard(report: report, select: select)
+                SessionsCard(report: report, select: select)
             }
             HStack(alignment: .top, spacing: 16) {
                 RecordsCard(report: report, metric: metric)
@@ -915,7 +930,21 @@ struct TokenSummaryStrip: View {
     var open: () -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 0) { figures }
+            if let live = stats.report?.liveBloat() {
+                Label("\(live.title) is re-reading \(live.points.last?.context.compactTokens ?? "") tokens every turn. Starting fresh (/clear) would make each turn far cheaper.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(Color("textSecondary")).fixedSize(horizontal: false, vertical: true)
+                    .symbolRenderingMode(.multicolor)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Color("surface"), in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var figures: some View {
             if let report = stats.report {
                 figure("Today", report.today.total.compactTokens)
                 figure("This week", report.thisWeek.total.compactTokens)
@@ -928,10 +957,6 @@ struct TokenSummaryStrip: View {
                 HStack(spacing: 4) { Text("Analytics"); Image(systemName: "chart.bar.xaxis") }.fixedSize()
             }
             .buttonStyle(SecondaryButtonStyle()).help("Open Token Analytics (⌘⇧A)")
-        }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(Color("surface"), in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .contain)
     }
 
     private func figure(_ label: String, _ value: String) -> some View {
@@ -942,5 +967,314 @@ struct TokenSummaryStrip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label): \(value) tokens")
+    }
+}
+
+// MARK: - Focus timeline
+
+/// The last two weeks, hour by hour, colored by the project (or repo) that used the most tokens.
+private struct FocusTimelineCard: View {
+    let report: TokenReport
+    @State private var hovered: (day: Date, hour: Int)?
+    /// The first three categories get a color; the rest share gray.
+    private static let colors: [Color] = [TokenKind.input.color, TokenKind.cacheWrite.color, TokenKind.cacheRead.color]
+
+    var body: some View {
+        let named = Array(report.timelineCategories.prefix(3))
+        let scale = HeatScale(values: report.timeline.flatMap { $0.hours.map { $0.values.reduce(0, +) } })
+        Card(title: "Focus timeline", subtitle: report.project == nil ? "Which project had your attention, hour by hour" : "Which repo had your attention, hour by hour",
+             trailing: hoverText) {
+            VStack(spacing: 3) {
+                ForEach(report.timeline.reversed()) { day in
+                    HStack(spacing: 3) {
+                        Text(day.date.formatted(.dateTime.weekday(.abbreviated).day())).font(.caption2).foregroundStyle(Color("textSecondary"))
+                            .frame(width: 44, alignment: .leading)
+                        ForEach(0..<24, id: \.self) { hour in
+                            let cell = day.hours[hour]
+                            let total = cell.values.reduce(0, +)
+                            let top = cell.max { $0.value < $1.value }?.key
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(total == 0 ? Color("border").opacity(0.18) : color(top, named).opacity([0, 0.4, 0.6, 0.8, 1][scale.level(total)]))
+                                .frame(maxWidth: .infinity).frame(height: 14)
+                                .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color("text").opacity(hovered?.day == day.date && hovered?.hour == hour ? 0.8 : 0), lineWidth: 1.5))
+                                .onHover { inside in
+                                    if inside { hovered = (day.date, hour) }
+                                    else if hovered?.day == day.date && hovered?.hour == hour { hovered = nil }
+                                }
+                        }
+                    }
+                }
+                HStack(spacing: 3) {
+                    Spacer().frame(width: 44)
+                    ForEach(0..<24, id: \.self) { hour in
+                        Text(hour % 3 == 0 ? hourName(hour) : "").font(.caption2).foregroundStyle(Color("textSecondary")).frame(maxWidth: .infinity)
+                    }
+                }
+                HStack(spacing: 14) {
+                    ForEach(Array(named.enumerated()), id: \.offset) { index, name in
+                        legend(Self.colors[index], name)
+                    }
+                    if report.timelineCategories.count > 3 { legend(Color("textSecondary").opacity(0.6), "Other") }
+                    Spacer()
+                    Text("Darker means more tokens").font(.caption2).foregroundStyle(Color("textSecondary"))
+                }.padding(.top, 6)
+            }
+        }
+    }
+
+    private func color(_ category: String?, _ named: [String]) -> Color {
+        guard let category, let index = named.firstIndex(of: category) else { return Color("textSecondary").opacity(0.6) }
+        return Self.colors[index]
+    }
+
+    private func legend(_ color: Color, _ name: String) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
+            Text(name).font(.caption)
+        }
+    }
+
+    private var hoverText: String? {
+        guard let hovered, let day = report.timeline.first(where: { $0.date == hovered.day }) else { return nil }
+        let cell = day.hours[hovered.hour].sorted { $0.value > $1.value }
+        let when = day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) + " " + hourName(hovered.hour)
+        guard !cell.isEmpty else { return when + " · nothing" }
+        return when + " · " + cell.prefix(3).map { "\($0.key) \($0.value.compactTokens)" }.joined(separator: ", ")
+    }
+}
+
+// MARK: - Branches
+
+/// Git branches as units of work: what each feature cost.
+private struct BranchesCard: View {
+    let report: TokenReport
+    let metric: TokenMetric
+    @State private var showAll = false
+
+    var body: some View {
+        let branches = report.branches
+        let shown = showAll ? branches : Array(branches.prefix(10))
+        let top = shown.map { metric.value($0.counts) }.max() ?? 1
+        let outside = report.lifetime.total - branches.reduce(0) { $0 + $1.counts.total }
+        Card(title: "Branches", subtitle: "Cost per git branch, as a measure of what each feature cost",
+             trailing: branches.isEmpty ? nil : "\(branches.count) branches") {
+            if branches.isEmpty {
+                Text("No git branches found for this work. Branches appear for sessions in a git repo.")
+                    .font(.caption).foregroundStyle(Color("textSecondary"))
+            } else {
+                VStack(spacing: 10) {
+                    ForEach(shown) { branch in
+                        let value = metric.value(branch.counts)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(branch.branch).font(.caption.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                                Text(report.project == nil ? branch.project + (branch.repo.map { " / " + $0 } ?? "") : (branch.repo ?? ProjectUsage.topFolder))
+                                    .font(.caption).foregroundStyle(Color("textSecondary")).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 4)
+                                Text(dates(branch)).font(.caption).foregroundStyle(Color("textSecondary"))
+                                Text("\(branch.sessions) session" + (branch.sessions == 1 ? "" : "s")).font(.caption).foregroundStyle(Color("textSecondary"))
+                                    .frame(minWidth: 70, alignment: .trailing)
+                                Text(value.compactTokens).font(.caption.monospacedDigit().bold()).frame(minWidth: 48, alignment: .trailing)
+                                Text(branch.cost.dollars).font(.caption.monospacedDigit()).frame(minWidth: 56, alignment: .trailing)
+                            }
+                            GeometryReader { geometry in
+                                Capsule().fill(Color("border").opacity(0.3)).overlay(alignment: .leading) {
+                                    Capsule().fill(Color("violet")).frame(width: max(3, geometry.size.width * Double(value) / Double(max(top, 1))))
+                                }
+                            }.frame(height: 4)
+                        }
+                    }
+                    HStack {
+                        if branches.count > 10 {
+                            Button(showAll ? "Show fewer" : "Show all \(branches.count)") { showAll.toggle() }.buttonStyle(.link).font(.caption)
+                        }
+                        Spacer()
+                        if outside > 0 {
+                            Text("\(outside.compactTokens) tokens were outside any repo").font(.caption).foregroundStyle(Color("textSecondary"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func dates(_ branch: BranchUsage) -> String {
+        let format = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        let first = branch.first.formatted(format), last = branch.last.formatted(format)
+        return first == last ? first : first + " – " + last
+    }
+}
+
+// MARK: - Context bloat
+
+/// Sessions that kept re-reading a huge context, and what that cost.
+private struct BloatCard: View {
+    let report: TokenReport
+    var select: (SessionSummary) -> Void
+
+    var body: some View {
+        let since = report.calendar.date(byAdding: .day, value: -30, to: report.generated)!
+        let bloat = report.bloatCost(since: since)
+        let total = report.sessionList.filter { $0.end >= since }.reduce(0) { $0 + $1.cost }
+        let sessions = report.bloatedSessions(since: since)
+        let top = sessions.map(\.bloatCost).max() ?? 1
+        let threshold = TokenReport.bloatThreshold.compactTokens
+        Card(title: "Context bloat", subtitle: "Every turn re-reads the whole conversation. Past \(threshold) tokens, that adds up.") {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(bloat.dollars + " of " + total.dollars).font(.system(size: 22, weight: .bold).monospacedDigit())
+                Text("in the last 30 days went to re-reading context above \(threshold) tokens (\(total > 0 ? Int((bloat / total * 100).rounded()) : 0)% of the estimated cost). Starting a fresh session, or running /clear, when a task changes would have saved up to that much.")
+                    .font(.caption).foregroundStyle(Color("textSecondary")).fixedSize(horizontal: false, vertical: true)
+            }
+            if !sessions.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(sessions) { session in
+                        Button { select(session) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    Text(session.title).font(.caption.weight(.semibold)).lineLimit(1)
+                                    Text(session.project).font(.caption).foregroundStyle(Color("textSecondary"))
+                                    Spacer(minLength: 4)
+                                    Text("peak \(session.peakContext.compactTokens) · \(session.bloatTurns) of \(session.points.count) turns over")
+                                        .font(.caption).foregroundStyle(Color("textSecondary"))
+                                    Text(session.bloatCost.dollars).font(.caption.monospacedDigit().bold()).frame(minWidth: 56, alignment: .trailing)
+                                }
+                                GeometryReader { geometry in
+                                    Capsule().fill(Color("border").opacity(0.3)).overlay(alignment: .leading) {
+                                        Capsule().fill(Color("violet")).frame(width: max(3, geometry.size.width * session.bloatCost / max(top, 0.01)))
+                                    }
+                                }.frame(height: 4)
+                            }.padding(.vertical, 6).contentShape(Rectangle())
+                        }.buttonStyle(.plain).help("Show this session's context over time")
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Session history
+
+private struct SessionsCard: View {
+    let report: TokenReport
+    var select: (SessionSummary) -> Void
+    @State private var search = ""
+    @State private var shown = 12
+
+    var body: some View {
+        let words = search.lowercased().split(separator: " ")
+        let matches = report.sessionList.filter { session in
+            let text = [session.title, session.project, session.repo ?? "", session.branch].joined(separator: " ").lowercased()
+            return words.allSatisfy { text.contains($0) }
+        }
+        Card(title: "Sessions", subtitle: "Every Claude Code session, newest first. Click one for its context over time.",
+             trailing: "\(matches.count) of \(report.sessionList.count)") {
+            TextField("Search titles, projects and branches", text: $search).textFieldStyle(.roundedBorder)
+            VStack(spacing: 0) {
+                ForEach(matches.prefix(shown)) { session in
+                    Button { select(session) } label: { SessionRow(session: session) }.buttonStyle(.plain)
+                    Divider().opacity(0.5)
+                }
+            }
+            if matches.count > shown {
+                Button("Show more") { shown += 20 }.buttonStyle(.link).font(.caption)
+            }
+        }
+    }
+}
+
+private struct SessionRow: View {
+    let session: SessionSummary
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.title).font(.callout.weight(.semibold)).lineLimit(1)
+                Text(details).font(.caption).foregroundStyle(Color("textSecondary")).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(session.cost.dollars).font(.callout.monospacedDigit().bold())
+                Text("\(session.counts.total.compactTokens) tokens · peak \(session.peakContext.compactTokens)")
+                    .font(.caption.monospacedDigit()).foregroundStyle(Color("textSecondary"))
+            }
+        }
+        .padding(.vertical, 8).contentShape(Rectangle())
+    }
+
+    private var details: String {
+        var parts = [session.project + (session.repo.map { " / " + $0 } ?? "")]
+        if !session.branch.isEmpty { parts.append(session.branch) }
+        parts.append(session.start.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+        parts.append(duration(session.end.timeIntervalSince(session.start)))
+        parts.append("\(session.points.count) turns")
+        if session.compactions > 0 { parts.append("\(session.compactions) compaction" + (session.compactions == 1 ? "" : "s")) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+private func duration(_ seconds: TimeInterval) -> String {
+    let minutes = Int(seconds / 60)
+    if minutes < 60 { return "\(max(minutes, 1))m" }
+    let hours = minutes / 60
+    return hours < 48 ? "\(hours)h \(minutes % 60)m" : "\(hours / 24)d \(hours % 24)h"
+}
+
+/// One session: its numbers and its context size over time, with the bloat line.
+struct SessionDetailView: View {
+    let session: SessionSummary
+    var done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(session.title).font(.title3.bold())
+                Text(subtitle).font(.caption).foregroundStyle(Color("textSecondary"))
+            }
+            HStack(spacing: 10) {
+                Tile(label: "Est. API cost", value: session.cost.dollars, detail: session.model)
+                Tile(label: "Tokens", value: session.counts.total.compactTokens, detail: "\(session.messages.formatted()) messages")
+                Tile(label: "Turns", value: session.points.count.formatted(), detail: "\(session.compactions) compaction" + (session.compactions == 1 ? "" : "s"))
+                Tile(label: "Peak context", value: session.peakContext.compactTokens, detail: "\(session.bloatTurns) turns over \(TokenReport.bloatThreshold.compactTokens)")
+                Tile(label: "Bloat cost", value: session.bloatCost.dollars, detail: "re-reading context over \(TokenReport.bloatThreshold.compactTokens)")
+            }.fixedSize(horizontal: false, vertical: true)
+            Text("Context per turn").font(.system(size: 13, weight: .bold))
+            Chart {
+                ForEach(Array(session.points.enumerated()), id: \.offset) { index, point in
+                    LineMark(x: .value("Turn", index + 1), y: .value("Context", point.context))
+                        .foregroundStyle(Color("violet"))
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                }
+                RuleMark(y: .value("Threshold", TokenReport.bloatThreshold))
+                    .foregroundStyle(Color("textSecondary"))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .annotation(position: .top, alignment: .leading) {
+                        Text("Bloat line, \(TokenReport.bloatThreshold.compactTokens)").font(.caption2).foregroundStyle(Color("textSecondary"))
+                    }
+            }
+            .chartXAxisLabel("Turn")
+            .chartYAxis { AxisMarks { value in
+                AxisGridLine().foregroundStyle(Color("border").opacity(0.4))
+                AxisValueLabel { if let number = value.as(Double.self) { Text(number.compactTokens) } }
+            } }
+            .frame(height: 240)
+            Text("Each turn re-reads everything above the line. A drop is a compaction or /clear. Starting fresh when the task changes keeps every later turn cheap.")
+                .font(.caption).foregroundStyle(Color("textSecondary")).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Done", action: done).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 760)
+        .foregroundStyle(Color("text"))
+        .background(Color("background"))
+    }
+
+    private var subtitle: String {
+        var parts = [session.project + (session.repo.map { " / " + $0 } ?? "")]
+        if !session.branch.isEmpty { parts.append(session.branch) }
+        parts.append(session.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
+        parts.append(duration(session.end.timeIntervalSince(session.start)))
+        return parts.joined(separator: " · ")
     }
 }

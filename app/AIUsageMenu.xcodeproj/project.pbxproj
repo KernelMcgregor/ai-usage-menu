@@ -59,6 +59,7 @@
 		9D5E658C77993508F99C33B9 /* usage-94-32.png in Resources */ = {isa = PBXBuildFile; fileRef = 43EBDE88E836C54BAAA7F16D /* usage-94-32.png */; };
 		9FA5B6B70987A8FFD8C61A03 /* two-numbers-light-128.png in Resources */ = {isa = PBXBuildFile; fileRef = 54039F2C0EA37CCD40D588A4 /* two-numbers-light-128.png */; };
 		A02FF63B1DB66D3F770156A8 /* UsageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30C1B4901C696AACBF74A96 /* UsageDetails.swift */; };
+		3C11EAC5514080867B4C8F58 /* GitBranchHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED38C9F399F1B6E5FDA06E9 /* GitBranchHistory.swift */; };
 		CDF3DD191EA43004F18E052A /* ProjectGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */; };
 		0E9DF45F51BC0C65FC492F36 /* TokenLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */; };
 		AA628C2EE38635E914B4C994 /* TokenAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994675325BBE944555D21C7F /* TokenAnalytics.swift */; };
@@ -146,6 +147,7 @@
 		972786359BE0C5B36A6C1987 /* codex-stale-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "codex-stale-32.png"; sourceTree = "<group>"; };
 		A2E1308D85A1649464AA3743 /* auth-apikey.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "auth-apikey.json"; sourceTree = "<group>"; };
 		A30C1B4901C696AACBF74A96 /* UsageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageDetails.swift; sourceTree = "<group>"; };
+		5ED38C9F399F1B6E5FDA06E9 /* GitBranchHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitBranchHistory.swift; sourceTree = "<group>"; };
 		EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectGrouping.swift; sourceTree = "<group>"; };
 		B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenLedger.swift; sourceTree = "<group>"; };
 		994675325BBE944555D21C7F /* TokenAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenAnalytics.swift; sourceTree = "<group>"; };
@@ -322,6 +324,7 @@
 				8E57B5E91F1166FF30686F51 /* Onboarding.swift */,
 				2261545334E0CE6AEBE3A2AA /* Provider.swift */,
 				A30C1B4901C696AACBF74A96 /* UsageDetails.swift */,
+				5ED38C9F399F1B6E5FDA06E9 /* GitBranchHistory.swift */,
 				EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */,
 				B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */,
 				994675325BBE944555D21C7F /* TokenAnalytics.swift */,
@@ -533,6 +536,7 @@
 				951EBBC34460FCD67463FB29 /* UpdateService.swift in Sources */,
 				A2F6105C3B0CB41419D2BE67 /* UpdateViews.swift in Sources */,
 				A02FF63B1DB66D3F770156A8 /* UsageDetails.swift in Sources */,
+				3C11EAC5514080867B4C8F58 /* GitBranchHistory.swift in Sources */,
 				CDF3DD191EA43004F18E052A /* ProjectGrouping.swift in Sources */,
 				0E9DF45F51BC0C65FC492F36 /* TokenLedger.swift in Sources */,
 				AA628C2EE38635E914B4C994 /* TokenAnalytics.swift in Sources */,

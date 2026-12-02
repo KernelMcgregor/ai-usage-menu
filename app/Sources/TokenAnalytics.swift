@@ -49,8 +49,57 @@ struct ProjectUsage: Identifiable, Equatable, Sendable {
     static let topFolder = "Top folder"
 }
 
+/// A git branch in a repo, as a unit of work.
+struct BranchUsage: Identifiable, Equatable, Sendable {
+    let project: String
+    let repo: String?
+    let branch: String
+    var counts: TokenCounts
+    var cost: Double
+    var messages: Int
+    var sessions: Int
+    var first: Date
+    var last: Date
+    var id: String { project + "|" + (repo ?? "") + "|" + branch }
+}
+
+/// One Claude Code session, with what its context cost.
+struct SessionSummary: Identifiable, Sendable {
+    let id: String
+    let title: String
+    let project: String
+    let repo: String?
+    let branch: String
+    let model: String
+    let start: Date
+    let end: Date
+    let counts: TokenCounts
+    let cost: Double
+    let messages: Int
+    let compactions: Int
+    let points: [ContextPoint]
+    let peakContext: Int
+    /// Requests whose context was over TokenReport.bloatThreshold.
+    let bloatTurns: Int
+    /// Context re-read above the threshold, summed over those requests.
+    let bloatTokens: Int
+    /// What re-reading that context cost: roughly what starting fresh at the threshold would have saved, at most.
+    let bloatCost: Double
+}
+
+/// One day of the focus timeline: tokens per hour for each project (or repo, within one project).
+struct TimelineDay: Identifiable, Sendable {
+    let date: Date
+    var hours: [[String: Int]]
+    var id: Date { date }
+}
+
 /// Everything the analytics window shows, computed from the ledger. Pure, so it is unit-tested.
 struct TokenReport: Sendable {
+    /// Context above this many tokens counts as bloat: every request re-reads it.
+    static let bloatThreshold = 150_000
+    static let timelineDays = 14
+
     let generated: Date
     let calendar: Calendar
     let grouping: ProjectGrouping
@@ -64,6 +113,13 @@ struct TokenReport: Sendable {
     let grid: [[TokenCounts]]
     let models: [RankedUsage]
     let projects: [ProjectUsage]
+    let branches: [BranchUsage]
+    /// Newest first.
+    let sessionList: [SessionSummary]
+    /// The last `timelineDays` days, oldest first, in all-token counts.
+    let timeline: [TimelineDay]
+    /// Timeline categories, biggest first: projects, or a project's repos when the report is limited to one.
+    let timelineCategories: [String]
     let sessions: [String: SessionTotal]
     /// Models that have no price in ModelPricing, so they are left out of cost estimates.
     let unpricedModels: [String]
@@ -116,6 +172,12 @@ struct TokenReport: Sendable {
         var models: [String: RankedUsage] = [:]
         var projects: [String: ProjectUsage] = [:]
         var repos: [String: [String: RankedUsage]] = [:]
+        var branchTotals: [String: BranchUsage] = [:]
+        let timelineStart = calendar.date(byAdding: .day, value: -(Self.timelineDays - 1), to: todayStart)!
+        var timeline = (0..<Self.timelineDays).map { offset in
+            TimelineDay(date: calendar.date(byAdding: .day, value: offset, to: timelineStart)!, hours: Array(repeating: [:], count: 24))
+        }
+        var categoryTotals: [String: Int] = [:]
         var unpriced = Set<String>()
         var byHour: [Int: TokenCounts] = [:]
         var today = TokenCounts.zero, yesterday = TokenCounts.zero, thisWeek = TokenCounts.zero, lastWeek = TokenCounts.zero
@@ -147,6 +209,22 @@ struct TokenReport: Sendable {
             repos[spot.project]![repo]!.cost += cost
             repos[spot.project]![repo]!.messages += bucket.messages
             byHour[bucket.hour, default: .zero] += counts
+            if !bucket.branch.isEmpty {
+                let branch = BranchUsage(project: spot.project, repo: spot.repo, branch: bucket.branch, counts: .zero, cost: 0,
+                                         messages: 0, sessions: 0, first: date, last: date)
+                var total = branchTotals[branch.id] ?? branch
+                total.counts += counts
+                total.cost += cost
+                total.messages += bucket.messages
+                total.first = min(total.first, date)
+                total.last = max(total.last, date)
+                branchTotals[branch.id] = total
+            }
+            if date >= timelineStart, let index = calendar.dateComponents([.day], from: timelineStart, to: day).day, index < Self.timelineDays {
+                let category = project == nil ? spot.project : (spot.repo ?? ProjectUsage.topFolder)
+                timeline[index].hours[calendar.component(.hour, from: date)][category, default: 0] += counts.total
+                categoryTotals[category, default: 0] += counts.total
+            }
 
             lifetime += counts; costLifetime += cost; messages += bucket.messages
             if date >= todayStart { today += counts; costToday += cost }
@@ -176,6 +254,36 @@ struct TokenReport: Sendable {
             return project
         }.sorted { $0.counts.total > $1.counts.total }
         unpricedModels = unpriced.sorted()
+        self.timeline = timeline
+        timelineCategories = categoryTotals.sorted { $0.value > $1.value }.map(\.key)
+        let summaries = sessions.map { id, session -> SessionSummary in
+            let spot = place(session.folder)
+            let pricing = ModelPricing.forModel(session.model)
+            let over = session.points.map { max(0, $0.context - Self.bloatThreshold) }
+            let bloat = over.reduce(0, +)
+            return SessionSummary(id: id, title: session.title ?? "Untitled session", project: spot.project, repo: spot.repo,
+                                  branch: session.branch, model: session.model, start: session.start, end: session.end,
+                                  counts: session.counts, cost: pricing?.cost(session.counts) ?? 0, messages: session.messages,
+                                  compactions: session.compactions.count, points: session.points,
+                                  peakContext: session.points.map(\.context).max() ?? 0, bloatTurns: over.filter { $0 > 0 }.count,
+                                  bloatTokens: bloat, bloatCost: Double(bloat) * (pricing?.cacheRead ?? 0) / 1_000_000)
+        }
+        sessionList = summaries.sorted { $0.start > $1.start }
+        var sessionCounts: [String: Int] = [:]
+        for session in sessions.values {
+            let worked = Set(session.branchTokens.keys.compactMap { key -> String? in
+                let parts = key.split(separator: "\n", maxSplits: 1).map(String.init)
+                guard parts.count == 2 else { return nil }
+                let spot = place(parts[0])
+                return spot.project + "|" + (spot.repo ?? "") + "|" + parts[1]
+            })
+            for id in worked { sessionCounts[id, default: 0] += 1 }
+        }
+        branches = branchTotals.values.map { branch in
+            var branch = branch
+            branch.sessions = sessionCounts[branch.id] ?? 0
+            return branch
+        }.sorted { $0.cost > $1.cost }
         busiestHour = byHour.max { $0.value.total < $1.value.total }.map { (Date(timeIntervalSince1970: Double($0.key) * 3600), $0.value) }
         self.today = today; self.yesterday = yesterday; self.thisWeek = thisWeek; self.lastWeekToDate = lastWeek
         self.thisMonth = thisMonth; self.lastMonthToDate = lastMonth; self.lifetime = lifetime
@@ -201,6 +309,21 @@ struct TokenReport: Sendable {
     }
 
     // MARK: Views of the data by metric
+
+    /// Sessions since `date` whose context bloat cost the most.
+    func bloatedSessions(since date: Date, limit: Int = 6) -> [SessionSummary] {
+        Array(sessionList.filter { $0.end >= date && $0.bloatCost > 0 }.sorted { $0.bloatCost > $1.bloatCost }.prefix(limit))
+    }
+
+    /// A session active in the last 15 minutes whose latest turn re-read at least 300K tokens.
+    func liveBloat(minimum: Int = 300_000) -> SessionSummary? {
+        sessionList.first { generated.timeIntervalSince($0.end) < 15 * 60 && ($0.points.last?.context ?? 0) >= minimum }
+    }
+
+    /// The bloat cost of every session active since `date`.
+    func bloatCost(since date: Date) -> Double {
+        sessionList.filter { $0.end >= date }.reduce(0) { $0 + $1.bloatCost }
+    }
 
     func biggestDay(_ metric: TokenMetric) -> DayTotal? {
         days.max { metric.value($0.counts) < metric.value($1.counts) }.flatMap { metric.value($0.counts) > 0 ? $0 : nil }

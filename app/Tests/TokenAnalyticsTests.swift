@@ -55,6 +55,81 @@ final class TokenAnalyticsTests: XCTestCase {
         XCTAssertEqual(report.projects.map(\.name), ["alpha", "beta"])
         XCTAssertEqual(report.models.map(\.name), ["claude-opus-5-5", "claude-opus-4-8"])
         XCTAssertEqual(snapshot.sessions["session-a"]?.counts.total, 21253)
+        XCTAssertEqual(snapshot.sessions["session-a"]?.title, "Fix the alpha build")
+        XCTAssertEqual(snapshot.sessions["session-a"]?.compactions, ["compact-1"], "a compaction logged twice counts once")
+        XCTAssertEqual(snapshot.sessions["session-a"]?.points.map(\.context), [21003], "one point per message, at its context size")
+    }
+
+    func testParserReadsBranchSubagentTitleAndCompaction() throws {
+        let line = #"{"type":"assistant","timestamp":"2026-11-30T14:00:00Z","sessionId":"s","cwd":"/x","gitBranch":"feat/a","isSidechain":true,"message":{"id":"m","model":"claude-opus-5-5","usage":{"output_tokens":1}}}"#
+        let event = try XCTUnwrap(ClaudeTokenParser.event(from: Data(line.utf8)))
+        XCTAssertEqual(event.branch, "feat/a")
+        XCTAssertTrue(event.sidechain)
+        let head = line.replacingOccurrences(of: "feat/a", with: "HEAD")
+        XCTAssertEqual(ClaudeTokenParser.event(from: Data(head.utf8))?.branch, "", "HEAD isn't a branch name")
+        XCTAssertEqual(ClaudeTokenParser.record(from: Data(#"{"type":"ai-title","aiTitle":"Plan","sessionId":"s"}"#.utf8)), .title(session: "s", title: "Plan"))
+    }
+
+    func testBranchAtATimeFromTheReflog() {
+        let reflog = """
+        0000000 aaaaaaa Me <me@example.com> 1764000000 -0500\tclone: from github.com:me/app.git
+        aaaaaaa bbbbbbb Me <me@example.com> 1764100000 -0500\tcheckout: moving from main to feat/lessons
+        bbbbbbb ccccccc Me <me@example.com> 1764150000 -0500\tcommit: Add lessons
+        ccccccc ddddddd Me <me@example.com> 1764200000 -0500\tcheckout: moving from feat/lessons to 3fa2c1d9
+        """
+        let switches = GitBranchHistory.switches(reflog)
+        XCTAssertEqual(switches.count, 2)
+        func at(_ seconds: Double) -> String {
+            GitBranchHistory.branch(at: Date(timeIntervalSince1970: seconds), switches: switches, current: "main")
+        }
+        XCTAssertEqual(at(1764050000), "main", "before the first switch, the branch it switched from")
+        XCTAssertEqual(at(1764150000), "feat/lessons")
+        XCTAssertEqual(at(1764300000), GitBranchHistory.detached)
+        XCTAssertEqual(GitBranchHistory.branch(at: Date(), switches: [], current: "main"), "main")
+        XCTAssertEqual(GitBranchHistory.currentBranch("ref: refs/heads/feat/x\n"), "feat/x")
+    }
+
+    func testBranchFromARepoOnDisk() throws {
+        let repo = folder.appendingPathComponent("work/app")
+        try FileManager.default.createDirectory(at: repo.appendingPathComponent(".git/logs"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: repo.appendingPathComponent("src"), withIntermediateDirectories: true)
+        try "ref: refs/heads/feat/b\n".write(to: repo.appendingPathComponent(".git/HEAD"), atomically: true, encoding: .utf8)
+        try "a b Me <m> 1764100000 +0000\tcheckout: moving from main to feat/b\n".write(to: repo.appendingPathComponent(".git/logs/HEAD"), atomically: true, encoding: .utf8)
+        var history = GitBranchHistory()
+        XCTAssertEqual(history.branch(folder: repo.appendingPathComponent("src").path, at: Date(timeIntervalSince1970: 1764000000)), "main")
+        XCTAssertEqual(history.branch(folder: repo.path, at: Date(timeIntervalSince1970: 1764200000)), "feat/b")
+        XCTAssertEqual(history.branch(folder: folder.path, at: Date()), "", "no repo, no branch")
+    }
+
+    func testSessionsBranchesBloatAndTimeline() {
+        let hour = 495_000
+        let start = Date(timeIntervalSince1970: Double(hour) * 3600)
+        var session = SessionTotal(folder: "~/Downloads/ethyra/ethyra-intelligence-backend", branch: "feat/x", model: "claude-opus-5-5",
+                                   title: "Voice work", start: start, end: start.addingTimeInterval(600), counts: TokenCounts(cacheRead: 600_000), messages: 3)
+        session.branchTokens = ["~/Downloads/ethyra/ethyra-intelligence-backend\nfeat/x": 600_000]
+        session.points = [100_000, 200_000, 300_000].enumerated().map { ContextPoint(time: start.addingTimeInterval(Double($0.offset)), context: $0.element) }
+        let snapshot = LedgerSnapshot(buckets: [TokenBucket(hour: hour, model: "claude-opus-5-5", folder: "~/Downloads/ethyra/ethyra-intelligence-backend",
+                                                            branch: "feat/x", counts: TokenCounts(cacheRead: 600_000), messages: 3),
+                                                TokenBucket(hour: hour, model: "claude-opus-5-5", folder: "~/Downloads/newsroom",
+                                                            branch: "", counts: TokenCounts(output: 10), messages: 1)],
+                                      sessions: ["s1": session])
+        let report = TokenReport(snapshot: snapshot, now: start.addingTimeInterval(1200), calendar: utc())
+        let summary = report.sessionList[0]
+        XCTAssertEqual(summary.title, "Voice work")
+        XCTAssertEqual(summary.peakContext, 300_000)
+        XCTAssertEqual(summary.bloatTurns, 2)
+        XCTAssertEqual(summary.bloatTokens, 200_000, "50K + 150K above the 150K line")
+        XCTAssertEqual(summary.bloatCost, 200_000 * 0.20 / 1_000_000, accuracy: 1e-9)
+        XCTAssertEqual(report.liveBloat()?.id, "s1", "active 10 minutes ago at 300K context")
+        XCTAssertEqual(report.branches.map(\.branch), ["feat/x"], "work outside a repo has no branch")
+        XCTAssertEqual(report.branches.first?.repo, "ethyra-intelligence-backend")
+        XCTAssertEqual(report.branches.first?.sessions, 1)
+        XCTAssertEqual(report.timeline.count, TokenReport.timelineDays)
+        XCTAssertEqual(report.timelineCategories, ["ethyra", "newsroom"])
+        let hourOfDay = utc().component(.hour, from: start)
+        XCTAssertEqual(report.timeline.last?.hours[hourOfDay]["ethyra"], 600_000)
+        let ethyra = TokenReport(snapshot: snapshot, project: "ethyra", now: start.addingTimeInterval(1200), calendar: utc())
+        XCTAssertEqual(ethyra.timelineCategories, ["ethyra-intelligence-backend"], "within a project the timeline shows repos")
     }
 
     func testRefreshReadsOnlyNewCompleteLines() async throws {
@@ -89,7 +164,7 @@ final class TokenAnalyticsTests: XCTestCase {
     func testDaysStreaksAndComparisons() {
         let calendar = utc()
         func bucket(_ day: String, _ tokens: Int) -> TokenBucket {
-            TokenBucket(hour: Int(date(day + "T15:00:00Z").timeIntervalSince1970 / 3600), model: "claude-opus-5-5", folder: "~/code/alpha",
+            TokenBucket(hour: Int(date(day + "T15:00:00Z").timeIntervalSince1970 / 3600), model: "claude-opus-5-5", folder: "~/code/alpha", branch: "",
                         counts: TokenCounts(output: tokens), messages: 1)
         }
         // Wednesday 2026-12-02. Active: Nov 20, Nov 25 (last Wednesday), Nov 29, Nov 30, Dec 1.
@@ -146,7 +221,7 @@ final class TokenAnalyticsTests: XCTestCase {
 
     func testReportLimitedToOneProject() {
         func bucket(_ folder: String, _ tokens: Int, hour: Int = 495_000) -> TokenBucket {
-            TokenBucket(hour: hour, model: "claude-opus-5-5", folder: folder, counts: TokenCounts(output: tokens), messages: 1)
+            TokenBucket(hour: hour, model: "claude-opus-5-5", folder: folder, branch: "", counts: TokenCounts(output: tokens), messages: 1)
         }
         let snapshot = LedgerSnapshot(buckets: [bucket("~/Downloads/ethyra/ethyra-intelligence-backend", 300),
                                                 bucket("~/Downloads/ethyra/ethyra-intelligence-frontend", 200),
