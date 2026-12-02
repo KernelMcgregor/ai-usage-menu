@@ -56,7 +56,7 @@ struct GitBranchHistory {
             guard message.hasPrefix("checkout: moving from ") else { return nil }
             let names = message.dropFirst("checkout: moving from ".count).components(separatedBy: " to ")
             guard names.count == 2 else { return nil }
-            // "<old> <new> Name <email> 1764000000 -0500" — the time is the second-to-last field.
+            // "<old> <new> Name <email> 1764000000 -0500": the time is the second-to-last field.
             let fields = line[..<tab].split(separator: " ")
             guard fields.count >= 2, let seconds = Double(fields[fields.count - 2]) else { return nil }
             return Switch(date: Date(timeIntervalSince1970: seconds), from: names[0], branch: names[1])

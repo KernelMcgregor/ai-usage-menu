@@ -24,11 +24,10 @@ targets:
       properties:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         LSUIElement: true
-        SUFeedURL: https://aiusagemenu.com/appcast.xml
-        SUEnableAutomaticChecks: true
+        # Personal fork: no update feed, so the official release never replaces it.
+        SUEnableAutomaticChecks: false
         SUAllowsAutomaticUpdates: true
         SUScheduledCheckInterval: 86400
-        SUPublicEDKey: XJgsOnPjfs4jvp9Gb5EVoYOXvuxTz3uezVuzwqFNzZY=
         SUSendProfileInfo: false
         NSHumanReadableCopyright: "© 2026 BaseThread LLC. MIT License."
     sources:

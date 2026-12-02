@@ -1,0 +1,33 @@
+name: Build personal app
+# Builds the fork on a GitHub Mac (no local Xcode needed), then runs the tests.
+# The app is uploaded first, so a failing test still leaves a build to look at.
+on:
+  push:
+    branches: [token-analytics]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show the toolchain
+        run: xcodebuild -version && swift --version
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd app && xcodegen generate
+      - name: Universal Release build (unsigned)
+        run: ./app/build.sh build
+      - name: Sign for this Mac only (ad hoc) and zip
+        run: |
+          app="app/build/Build/Products/Release/AI Usage Menu.app"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" AIUsageMenu.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIUsageMenu
+          path: AIUsageMenu.zip
+          retention-days: 30
+      - name: Test
+        run: ./app/build.sh test
+      - name: No em dashes in user-facing text
+        run: "! grep -rn $'\\xe2\\x80\\x94' app/Sources README.md CONTRIBUTING.md SECURITY.md"
