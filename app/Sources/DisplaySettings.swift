@@ -154,9 +154,11 @@ struct DisplaySettings: View {
                 HStack {
                     Button("Browse…") {
                         let panel = NSOpenPanel()
+                        panel.canChooseDirectories = false
+                        panel.treatsFilePackagesAsDirectories = true
                         if panel.runModal() == .OK, let path = panel.url?.path {
-                            if FileManager.default.isExecutableFile(atPath: path) { claudePath = path; testResult = "" }
-                            else { testResult = "Choose an executable file." }
+                            if LocalCommand.isRunnable(path) { claudePath = path; testResult = "" }
+                            else { testResult = "Choose the claude command-line tool, not an app." }
                         }
                     }
                     if !claudePath.isEmpty { Button("Use Auto") { claudePath = ""; testResult = "" } }

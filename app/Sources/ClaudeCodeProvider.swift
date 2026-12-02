@@ -19,6 +19,13 @@ struct CommandOutput {
 // Drain both pipes while the child runs, including when a verbose CLI fills stderr.
 enum LocalCommand {
     enum Failure: Error { case timedOut, oversized }
+    /// True for a regular executable file. FileManager.isExecutableFile is also true for directories
+    /// (an .app bundle has its x bit set), and running one fails with "Permission denied".
+    static func isRunnable(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && !isDirectory.boolValue
+            && FileManager.default.isExecutableFile(atPath: path)
+    }
     static func run(_ binary: URL, _ arguments: [String], in directory: URL, timeout: TimeInterval = 20, extraEnvironment: [String: String] = [:]) throws -> CommandOutput {
         let process = Process(), output = Pipe(), errors = Pipe()
         process.executableURL = binary
@@ -83,21 +90,58 @@ actor ClaudeCodeProvider: Provider {
 
     func resolve() async -> URL? {
         let override = UserDefaults.standard.string(forKey: "claudePath")
-        if override != lastOverride || cached.map({ !FileManager.default.isExecutableFile(atPath: $0.path) }) == true {
+        if override != lastOverride || cached.map({ !LocalCommand.isRunnable($0.path) }) == true {
             cached = nil; version = nil; attemptedShell = false; lastOverride = override
         }
         if let cached { return cached }
         var paths = [override, "~/.local/bin/claude", "~/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"].compactMap { $0 }
         paths = paths.map { ($0 as NSString).expandingTildeInPath }
-        if let found = paths.first(where: FileManager.default.isExecutableFile(atPath:)) {
+        if let found = paths.first(where: LocalCommand.isRunnable) {
             cached = URL(fileURLWithPath: found)
         } else if !attemptedShell {
             attemptedShell = true
             // The login shell runs the user's profile, so it gets a short timeout and runs once per launch.
             if let shell = try? await LocalCommand.runOffPool(URL(fileURLWithPath: "/bin/zsh"), ["-lc","command -v claude"], in: URL(fileURLWithPath: "/"), timeout: 5),
-               let path = shell.stdout.split(separator: "\n").last.map(String.init), path.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: path) { cached = URL(fileURLWithPath: path) }
+               let path = shell.stdout.split(separator: "\n").last.map(String.init), path.hasPrefix("/"), LocalCommand.isRunnable(path) { cached = URL(fileURLWithPath: path) }
+        }
+        // Last, the desktop app's own copy, so a Claude Code on the user's PATH always wins.
+        if cached == nil, let bundled = Self.desktopBundledCLIs().first(where: LocalCommand.isRunnable) {
+            cached = URL(fileURLWithPath: bundled)
         }
         return cached
+    }
+
+    /// The Claude desktop app keeps its own Claude Code CLI under
+    /// ~/Library/Application Support/Claude/claude-code/<version>/<build>/claude.app/Contents/MacOS/claude.
+    /// Newest version first, so a Mac with only the desktop app still finds a CLI.
+    static func desktopBundledCLIs() -> [String] {
+        let fm = FileManager.default
+        let root = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Claude/claude-code")
+        let versions = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? [])
+            .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+        return versions.flatMap { version -> [String] in
+            let dir = root.appendingPathComponent(version)
+            return ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? []).sorted()
+                .map { dir.appendingPathComponent($0).appendingPathComponent("claude.app/Contents/MacOS/claude").path }
+        }
+    }
+
+    /// True only when `claude auth status` answers loggedIn: false with authMethod "none".
+    /// Any other answer (an API key, Bedrock, Vertex, an error) keeps the reading as it was.
+    private func isSignedOut(_ binary: URL) async -> Bool {
+        struct Status: Decodable { let loggedIn: Bool; let authMethod: String? }
+        guard let result = try? await LocalCommand.runOffPool(binary, ["auth", "status"], in: workdir, timeout: 5, extraEnvironment: Self.quietEnvironment),
+              let status = try? JSONDecoder().decode(Status.self, from: Data(result.stdout.utf8)) else { return false }
+        return !status.loggedIn && status.authMethod == "none"
+    }
+
+    /// `claude` for the usual install locations, otherwise the full path, so the command works as shown.
+    static func loginCommand(for binary: URL) -> String {
+        let usual = ["~/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"].map { ($0 as NSString).expandingTildeInPath }
+        if usual.contains(binary.path) { return "claude auth login" }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let path = binary.path.hasPrefix(home + "/") ? "$HOME" + binary.path.dropFirst(home.count) : binary.path
+        return "\"" + path + "\" auth login"
     }
 
     func isAvailable() async -> Bool { await resolve() != nil }
@@ -115,6 +159,13 @@ actor ClaudeCodeProvider: Provider {
             if let cache = ClaudeUsageCache.read(), cache.fetchedAt >= started.addingTimeInterval(-1) {
                 snapshot.limits = ClaudeUsageCache.apply(cache, to: snapshot.limits)
             }
+            // A Claude Code that isn't signed in also prints the pay-per-use cost summary, which reads as
+            // an API-key sign-in. Ask Claude Code which it is (seen with the desktop app's bundled CLI).
+            if snapshot.state == .nonSubscription, await isSignedOut(binary) {
+                snapshot.state = .signedOut
+            }
+            // The sign-in screen shows rawText as the command to run.
+            if snapshot.state == .signedOut { snapshot.rawText = Self.loginCommand(for: binary) }
             if output.status != 0, snapshot.state != .signedOut, !(snapshot.state == .nonSubscription && !body.isEmpty && output.stderr.isEmpty) {
                 return .init(asOf: Date(), state: .failed(output.stderr.isEmpty ? body : output.stderr))
             }

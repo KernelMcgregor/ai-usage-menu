@@ -170,7 +170,7 @@ struct ProviderMessage: View {
                 : .init(icon: "shippingbox", tint: "textSecondary", title: "\(name) isn't installed", body: "Install \(name) on this Mac to see its limits here.", link: ("Install " + name, url))
         case .signedOut:
             return .init(icon: "person.crop.circle.badge.exclamationmark", tint: "amber", title: "Sign in to \(name)",
-                         body: "Open Terminal, run the command below and sign in with your plan. Then check again.", action: "Check again", command: isClaude ? "claude" : "codex login")
+                         body: "Open Terminal, run the command below and sign in with your plan. Then check again.", action: "Check again", command: isClaude ? (snapshot.rawText ?? "claude auth login") : "codex login")
         case .nonSubscription:
             return .init(icon: "gauge.with.dots.needle.0percent", tint: "textSecondary", title: "No plan limits to show",
                          body: isClaude ? "This Claude Code is signed in with an API key or a cloud provider, which bills per token and has no session or weekly limits. AI Usage Menu shows Claude Pro, Max and Team limits."
