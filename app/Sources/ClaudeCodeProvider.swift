@@ -114,9 +114,8 @@ actor ClaudeCodeProvider: Provider {
     /// The Claude desktop app keeps its own Claude Code CLI under
     /// ~/Library/Application Support/Claude/claude-code/<version>/<build>/claude.app/Contents/MacOS/claude.
     /// Newest version first, so a Mac with only the desktop app still finds a CLI.
-    static func desktopBundledCLIs() -> [String] {
+    static func desktopBundledCLIs(root: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Claude/claude-code")) -> [String] {
         let fm = FileManager.default
-        let root = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Claude/claude-code")
         let versions = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? [])
             .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
         return versions.flatMap { version -> [String] in
@@ -129,9 +128,14 @@ actor ClaudeCodeProvider: Provider {
     /// True only when `claude auth status` answers loggedIn: false with authMethod "none".
     /// Any other answer (an API key, Bedrock, Vertex, an error) keeps the reading as it was.
     private func isSignedOut(_ binary: URL) async -> Bool {
+        guard let result = try? await LocalCommand.runOffPool(binary, ["auth", "status"], in: workdir, timeout: 5, extraEnvironment: Self.quietEnvironment) else { return false }
+        return Self.signedOut(authStatus: result.stdout)
+    }
+
+    /// Reads only loggedIn and authMethod from `claude auth status`; every other field is ignored.
+    static func signedOut(authStatus json: String) -> Bool {
         struct Status: Decodable { let loggedIn: Bool; let authMethod: String? }
-        guard let result = try? await LocalCommand.runOffPool(binary, ["auth", "status"], in: workdir, timeout: 5, extraEnvironment: Self.quietEnvironment),
-              let status = try? JSONDecoder().decode(Status.self, from: Data(result.stdout.utf8)) else { return false }
+        guard let status = try? JSONDecoder().decode(Status.self, from: Data(json.utf8)) else { return false }
         return !status.loggedIn && status.authMethod == "none"
     }
 

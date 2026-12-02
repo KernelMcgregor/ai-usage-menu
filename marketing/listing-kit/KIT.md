@@ -1,6 +1,6 @@
 # AI Usage Menu listing kit
 
-The one place to pull copy and images for any directory, listing or launch site, checked against what ships today: AI Usage Menu 1.1.1 for Mac (updated 2026-11-30).
+The one place to pull copy and images for any directory, listing or launch site, checked against what ships today: AI Usage Menu 1.1.2 for Mac (updated 2026-12-01).
 
 If a fact here disagrees with the live site, the site wins, and the kit gets fixed.
 
@@ -24,7 +24,7 @@ If a fact here disagrees with the live site, the site wins, and the kit gets fix
 | Pricing model | Free |
 | Pricing line | Free, with no paid tier, no account and no ads |
 | License | Open source, MIT |
-| Current version | 1.1.1 (signed with Developer ID and notarized by Apple, updates itself) |
+| Current version | 1.1.2 (signed with Developer ID and notarized by Apple, updates itself) |
 | Download size | 5.5 MB |
 | Languages | English |
 | Category | Developer Tools. Second choice: Productivity, then AI tools or Menu bar apps |

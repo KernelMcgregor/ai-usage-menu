@@ -40,8 +40,8 @@ targets:
       base:
         PRODUCT_NAME: AI Usage Menu
         PRODUCT_BUNDLE_IDENTIFIER: ai.aiusagemenu.app
-        MARKETING_VERSION: 1.1.1
-        CURRENT_PROJECT_VERSION: 7
+        MARKETING_VERSION: 1.1.2
+        CURRENT_PROJECT_VERSION: 8
         INFOPLIST_KEY_LSUIElement: YES
         ENABLE_APP_SANDBOX: NO
         SWIFT_EMIT_LOC_STRINGS: YES

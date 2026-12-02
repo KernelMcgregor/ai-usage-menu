@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 | 2026-12-01
+
+- Works with the Claude Code that comes with the Claude desktop app, so a Mac with only the desktop app now shows its limits.
+- Choosing an app instead of the claude tool in Settings no longer causes a "Permission denied" error.
+- When Claude Code isn't signed in, the app shows how to sign in instead of "No plan limits to show".
+
 ## 1.1.1 | 2026-11-29
 
 - The menu bar shows a level bar beside each number that fills as you use more, in place of the three small bars.
