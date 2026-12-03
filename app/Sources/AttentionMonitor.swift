@@ -1,12 +1,11 @@
 import AppKit
-import UserNotifications
 
 // "Input needed" alerts for Claude Code sessions.
 // Reads: the hook events attention-hook.sh saves in ~/Library/Application Support/AI Usage Menu/attention
 //   (see AttentionHooks), and, only when a session is about to be announced, its transcript's title and
 //   background-task lines. Message text is never decoded.
 // Runs: nothing. Writes: attention-state.json next to the events, and deletes each event once read.
-// Sends: nothing; notifications stay on this Mac.
+// Sends: nothing; the banners are drawn by the app (AttentionBanners) and stay on this Mac.
 
 /// One hook call from Claude Code, as attention-hook.sh saved it.
 struct AttentionEvent: Equatable, Sendable {
@@ -256,7 +255,7 @@ enum AttentionTranscript {
     }
 }
 
-/// Watches the hook events, keeps the list of waiting sessions and posts "Input needed" notifications.
+/// Watches the hook events, keeps the list of waiting sessions and shows "Input needed" banners.
 @MainActor
 final class AttentionMonitor: ObservableObject {
     /// Sessions waiting on the user, oldest first.
@@ -286,6 +285,7 @@ final class AttentionMonitor: ObservableObject {
     private var timer: Timer?
     /// Session titles, so the popover does not re-read transcripts on every redraw.
     private var titles: [String: String] = [:]
+    private let banners = AttentionBanners()
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -337,11 +337,7 @@ final class AttentionMonitor: ObservableObject {
         }
         guard !events.isEmpty else { return }
         tracker.finishedAfter = finishedAfter
-        let before = tracker.waiting
         for case let (_, event?) in events.sorted(by: { $0.0 < $1.0 }) { tracker.apply(event) }
-        // Withdraw banners for waits that ended.
-        let ended = before.values.filter { tracker.waiting[$0.session]?.since != $0.since }.map(Self.identifier)
-        if !ended.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ended) }
         check()
     }
 
@@ -361,6 +357,19 @@ final class AttentionMonitor: ObservableObject {
             if let title = transcript.flatMap(AttentionTranscript.title) { titles[wait.session] = title }
             post(wait, title: titles[wait.session])
         }
+        publish()
+    }
+
+    /// Hides the session's banner and list entry until it waits again (for example, after it was answered
+    /// somewhere the hooks cannot see).
+    func dismiss(_ session: String) {
+        tracker.waiting[session] = nil
+        publish()
+    }
+
+    private func publish() {
+        // Banners for waits that ended are withdrawn.
+        banners.dismissAll(except: Set(tracker.waiting.values.map(Self.identifier)))
         let sorted = tracker.waiting.values.sorted { $0.since < $1.since }
         if sorted != waiting { waiting = sorted }
         save()
@@ -393,12 +402,11 @@ final class AttentionMonitor: ObservableObject {
     private func post(_ wait: WaitingSession, title: String?) {
         let folder = ProjectGrouping.folder(fromCwd: wait.cwd)
         let project = ProjectGrouping(rules: rules).place(folder).project
-        let content = UNMutableNotificationContent()
-        content.title = "Input needed · \(project)"
-        content.body = (title ?? (folder as NSString).lastPathComponent) + " " + wait.reasonText
-        content.userInfo = ["kind": "attention", "cwd": wait.cwd ?? ""]
-        UNUserNotificationCenter.current().add(.init(identifier: Self.identifier(wait), content: content, trigger: nil), withCompletionHandler: nil)
-        // Played here rather than by the notification, so the chosen macOS sound works without bundling it.
+        let reason = wait.reasonText.prefix(1).uppercased() + wait.reasonText.dropFirst()
+        let session = wait.session, cwd = wait.cwd ?? ""
+        banners.show(id: Self.identifier(wait), title: "Input needed · \(project)",
+                     body: reason + ": " + (title ?? (folder as NSString).lastPathComponent),
+                     open: { Self.open(cwd: cwd) }, close: { [weak self] in self?.dismiss(session) })
         Self.playSound(defaults.string(forKey: Self.soundKey) ?? Self.defaultSound)
     }
 

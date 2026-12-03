@@ -333,8 +333,14 @@ private struct WaitingList: View {
                                     .font(.caption).foregroundStyle(Color("textSecondary"))
                             }
                             Spacer(minLength: 0)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("Open this project in VS Code")
+                        }.padding(.trailing, 22).contentShape(Rectangle())
+                    }.buttonStyle(.plain).help("Open this project in VS Code, then find the chat named \"\(place.title)\"")
+                    .overlay(alignment: .trailing) {
+                        Button { monitor.dismiss(wait.session) } label: {
+                            Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(width: 20, height: 20)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(.plain).foregroundStyle(Color("textSecondary")).help("Dismiss").accessibilityLabel("Dismiss")
+                    }
                 }
             }
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
