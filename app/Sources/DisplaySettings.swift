@@ -19,6 +19,7 @@ struct DisplaySettings: View {
     @AppStorage(AttentionMonitor.finishedKey) private var attentionFinished = true
     @AppStorage(AttentionMonitor.delayKey) private var attentionDelay = AttentionMonitor.defaultDelay
     @AppStorage(AttentionMonitor.finishedMinutesKey) private var attentionMinutes = AttentionMonitor.defaultFinishedMinutes
+    @AppStorage(AttentionMonitor.soundKey) private var attentionSound = AttentionMonitor.defaultSound
     @State private var hooksInstalled = AttentionHooks.isInstalled
     @State private var hooksNote = ""
     @AppStorage("claudePath") private var claudePath = ""
@@ -394,7 +395,7 @@ struct DisplaySettings: View {
                 }.buttonStyle(SecondaryButtonStyle())
             }
             if !hooksNote.isEmpty { Text(hooksNote).font(.caption).foregroundStyle(Color("textSecondary")).padding(.vertical, 4) }
-            row("Notify when input is needed") { Toggle("Input needed alerts", isOn: $attentionAlerts).labelsHidden() }
+            row("Notify when input is needed (bell in the menu)") { Toggle("Input needed alerts", isOn: $attentionAlerts).labelsHidden() }
             if attentionAlerts {
                 row("Permission prompts") { Toggle("Permission prompts", isOn: $attentionPermission).labelsHidden() }
                 row("Questions and plans") { Toggle("Questions and plans", isOn: $attentionQuestions).labelsHidden() }
@@ -404,6 +405,12 @@ struct DisplaySettings: View {
                         Text("\(attentionMinutes) min").monospacedDigit()
                         Stepper("Minutes", value: $attentionMinutes, in: 1...120).labelsHidden()
                     }
+                }
+                row("Sound") {
+                    Picker("Sound", selection: $attentionSound) {
+                        ForEach(AttentionMonitor.sounds, id: \.self) { Text($0).tag($0) }
+                    }.labelsHidden().frame(width: 130)
+                    .onChange(of: attentionSound) { AttentionMonitor.playSound($0) }
                 }
                 row("Wait before notifying") {
                     Text("\(attentionDelay) s").monospacedDigit()

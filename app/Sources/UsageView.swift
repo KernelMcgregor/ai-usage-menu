@@ -111,6 +111,7 @@ struct UsageView: View {
     var openAnalytics: () -> Void = {}
     /// Claude Code sessions waiting on the user; nil hides the list.
     var attention: AttentionMonitor? = nil
+    @AppStorage(AttentionMonitor.enabledKey) private var attentionAlerts = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var contentHeight: CGFloat = 200
     private var provider: (any Provider)? { store.enabled.first { $0.id == navigation.provider } ?? store.enabled.first }
@@ -161,6 +162,14 @@ struct UsageView: View {
             Spacer(minLength: 4).frame(height: 32).overlay(HeaderDragArea())
             HeaderButton(help: "Refresh (⌘R)", label: "Refresh usage", action: { store.refreshAll(); tokens?.refresh() }) {
                 RefreshGlyph(running: !store.active.isEmpty && !reduceMotion)
+            }
+            if attention != nil {
+                HeaderButton(help: attentionAlerts ? "Mute “Input needed” alerts" : "Unmute “Input needed” alerts",
+                             label: attentionAlerts ? "Mute input needed alerts" : "Unmute input needed alerts",
+                             action: { attentionAlerts.toggle() }) {
+                    Image(systemName: attentionAlerts ? "bell" : "bell.slash").font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(attentionAlerts ? Color("text") : Color("textSecondary"))
+                }
             }
             HeaderButton(help: "Settings (⌘,)", label: "Settings", action: settings) {
                 KitIcon(name: "settings").overlay(alignment: .topTrailing) {

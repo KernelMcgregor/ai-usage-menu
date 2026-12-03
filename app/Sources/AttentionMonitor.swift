@@ -275,6 +275,10 @@ final class AttentionMonitor: ObservableObject {
     nonisolated static let finishedMinutesKey = "attentionFinishedMinutes"
     nonisolated static let defaultDelay = 20
     nonisolated static let defaultFinishedMinutes = 10
+    /// The macOS sound played with each alert, or "None".
+    nonisolated static let soundKey = "attentionSound"
+    nonisolated static let defaultSound = "Ping"
+    nonisolated static let sounds = ["None", "Ping", "Glass", "Hero", "Pop", "Submarine", "Funk", "Tink", "Purr", "Sosumi"]
 
     private let defaults: UserDefaults
     private var tracker = AttentionTracker()
@@ -392,9 +396,15 @@ final class AttentionMonitor: ObservableObject {
         let content = UNMutableNotificationContent()
         content.title = "Input needed · \(project)"
         content.body = (title ?? (folder as NSString).lastPathComponent) + " " + wait.reasonText
-        content.sound = .default
         content.userInfo = ["kind": "attention", "cwd": wait.cwd ?? ""]
         UNUserNotificationCenter.current().add(.init(identifier: Self.identifier(wait), content: content, trigger: nil)) { _ in }
+        // Played here rather than by the notification, so the chosen macOS sound works without bundling it.
+        Self.playSound(defaults.string(forKey: Self.soundKey) ?? Self.defaultSound)
+    }
+
+    static func playSound(_ name: String) {
+        guard name != "None" else { return }
+        NSSound(named: NSSound.Name(name))?.play()
     }
 
     /// Brings the VS Code window for the session's folder forward.
