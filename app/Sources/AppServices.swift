@@ -35,7 +35,7 @@ final class AppServices: NSObject, ObservableObject, UNUserNotificationCenterDel
         content.title = "AI Usage Menu \(found.version) is available"
         content.body = found.notes.first.map { "What's new: " + $0 } ?? "Click to see what's new and update."
         content.userInfo = ["kind": "update"]
-        center.add(.init(identifier: "update-" + found.version, content: content, trigger: nil)) { _ in }
+        center.add(.init(identifier: "update-" + found.version, content: content, trigger: nil), withCompletionHandler: nil)
     }
 
     /// After an update, show the new version's notes once.
@@ -179,7 +179,7 @@ final class AppServices: NSObject, ObservableObject, UNUserNotificationCenterDel
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        center.add(.init(identifier: id, content: content, trigger: nil)) { _ in }
+        center.add(.init(identifier: id, content: content, trigger: nil), withCompletionHandler: nil)
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }

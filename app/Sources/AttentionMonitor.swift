@@ -397,7 +397,7 @@ final class AttentionMonitor: ObservableObject {
         content.title = "Input needed · \(project)"
         content.body = (title ?? (folder as NSString).lastPathComponent) + " " + wait.reasonText
         content.userInfo = ["kind": "attention", "cwd": wait.cwd ?? ""]
-        UNUserNotificationCenter.current().add(.init(identifier: Self.identifier(wait), content: content, trigger: nil)) { _ in }
+        UNUserNotificationCenter.current().add(.init(identifier: Self.identifier(wait), content: content, trigger: nil), withCompletionHandler: nil)
         // Played here rather than by the notification, so the chosen macOS sound works without bundling it.
         Self.playSound(defaults.string(forKey: Self.soundKey) ?? Self.defaultSound)
     }
