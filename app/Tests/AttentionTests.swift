@@ -130,4 +130,13 @@ final class AttentionTests: XCTestCase {
         XCTAssertFalse(AttentionHooks.installed(in: removed, command: command))
         XCTAssertEqual(NSDictionary(dictionary: removed), NSDictionary(dictionary: original))
     }
+
+    func testOpensTheFolderTheSessionStartedIn() {
+        let transcript = "/Users/me/.claude/projects/-Users-me/abc.jsonl"
+        XCTAssertEqual(AttentionTranscript.startFolder(transcript: transcript, cwd: "/Users/me/Downloads/ai-usage-menu/app"), "/Users/me")
+        let dotted = "/Users/me/.claude/projects/-Users-me-code-my-app/abc.jsonl"
+        XCTAssertEqual(AttentionTranscript.startFolder(transcript: dotted, cwd: "/Users/me/code/my.app/src"), "/Users/me/code/my.app")
+        // A transcript that matches no parent falls back to the cwd.
+        XCTAssertEqual(AttentionTranscript.startFolder(transcript: "/x/-other/abc.jsonl", cwd: "/Users/me/code"), "/Users/me/code")
+    }
 }

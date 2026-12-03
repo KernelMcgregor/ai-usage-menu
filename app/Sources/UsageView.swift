@@ -324,7 +324,7 @@ private struct WaitingList: View {
                 Text("Waiting on you (\(monitor.waiting.count))").font(.caption.weight(.semibold)).foregroundStyle(Color.orange)
                 ForEach(monitor.waiting) { wait in
                     let place = monitor.describe(wait)
-                    Button { AttentionMonitor.open(cwd: wait.cwd ?? "") } label: {
+                    Button { AttentionMonitor.open(cwd: wait.folder) } label: {
                         HStack(spacing: 8) {
                             Circle().fill(Color.orange).frame(width: 6, height: 6)
                             VStack(alignment: .leading, spacing: 1) {

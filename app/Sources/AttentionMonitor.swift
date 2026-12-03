@@ -120,6 +120,8 @@ struct WaitingSession: Codable, Equatable, Identifiable, Sendable {
     let transcript: String?
     let toolUseID: String?
     let toolName: String?
+    /// The folder to open in VS Code: the one the session started in (see AttentionTranscript.startFolder).
+    var folder: String { AttentionTranscript.startFolder(transcript: transcript, cwd: cwd) ?? "" }
     /// For a finished turn: the Stop hook already said no background work is pending.
     var backgroundChecked = false
     /// The banner for this wait was shown (or deliberately skipped).
@@ -238,6 +240,25 @@ enum AttentionTranscript {
             for block in decoded.message?.content ?? [] { if let id = block.tool_use_id { launched.insert(id) } }
         }
         return !launched.subtracting(finished).isEmpty
+    }
+
+    /// The folder the session was started in, which is the folder its VS Code window has open. The session's
+    /// cwd can be a subfolder it moved into, and opening that would make VS Code open a new window. Claude Code
+    /// files the transcript under the start folder, with every character other than a letter or digit written as -,
+    /// so the start folder is the cwd, or the parent of it, whose encoding matches.
+    static func startFolder(transcript: String?, cwd: String?) -> String? {
+        guard let cwd, !cwd.isEmpty else { return nil }
+        guard let transcript else { return cwd }
+        let encoded = URL(fileURLWithPath: transcript).deletingLastPathComponent().lastPathComponent
+        func encode(_ path: String) -> String {
+            String(path.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
+        }
+        var candidate = cwd
+        while candidate.count > 1 {
+            if encode(candidate) == encoded { return candidate }
+            candidate = (candidate as NSString).deletingLastPathComponent
+        }
+        return cwd
     }
 
     /// The title Claude Code gave the session, if it gave one.
@@ -405,7 +426,7 @@ final class AttentionMonitor: ObservableObject {
         let folder = ProjectGrouping.folder(fromCwd: wait.cwd)
         let project = ProjectGrouping(rules: rules).place(folder).project
         let reason = wait.reasonText.prefix(1).uppercased() + wait.reasonText.dropFirst()
-        let session = wait.session, cwd = wait.cwd ?? ""
+        let session = wait.session, cwd = wait.folder
         banners.show(id: Self.identifier(wait), title: "Input needed · \(project)",
                      body: reason + ": " + (title ?? (folder as NSString).lastPathComponent),
                      open: { Self.open(cwd: cwd) }, close: { [weak self] in self?.dismiss(session) })
@@ -414,7 +435,7 @@ final class AttentionMonitor: ObservableObject {
 
     static func playSound(_ name: String) { AlertSound.play(name) }
 
-    /// Brings the VS Code window for the session's folder forward.
+    /// Brings forward the VS Code window that has this folder open (VS Code reuses it rather than opening a new one).
     static func open(cwd: String) {
         guard !cwd.isEmpty else { return }
         let folder = URL(fileURLWithPath: cwd)
