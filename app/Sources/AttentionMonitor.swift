@@ -276,8 +276,8 @@ final class AttentionMonitor: ObservableObject {
     nonisolated static let defaultFinishedMinutes = 10
     /// The macOS sound played with each alert, or "None".
     nonisolated static let soundKey = "attentionSound"
-    nonisolated static let defaultSound = "Ping"
-    nonisolated static let sounds = ["None", "Ping", "Glass", "Hero", "Pop", "Submarine", "Funk", "Tink", "Purr", "Sosumi"]
+    nonisolated static let defaultSound = "Note"
+    nonisolated static let sounds = ["None", "Note", "Messages", "Tri-Tone", "Ping", "Glass", "Hero", "Pop", "Submarine", "Funk", "Tink", "Purr", "Sosumi"]
 
     private let defaults: UserDefaults
     private var tracker = AttentionTracker()
@@ -300,6 +300,8 @@ final class AttentionMonitor: ObservableObject {
         if let data = try? Data(contentsOf: stateURL), let saved = try? JSONDecoder().decode(AttentionTracker.self, from: data) { tracker = saved }
         watch()
         ingest()
+        // Waits saved by the last run show in the list right away.
+        publish()
         let tick = Timer(timeInterval: 5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.check() } }
         tick.tolerance = 2
         RunLoop.main.add(tick, forMode: .common)
@@ -410,10 +412,7 @@ final class AttentionMonitor: ObservableObject {
         Self.playSound(defaults.string(forKey: Self.soundKey) ?? Self.defaultSound)
     }
 
-    static func playSound(_ name: String) {
-        guard name != "None" else { return }
-        NSSound(named: NSSound.Name(name))?.play()
-    }
+    static func playSound(_ name: String) { AlertSound.play(name) }
 
     /// Brings the VS Code window for the session's folder forward.
     static func open(cwd: String) {

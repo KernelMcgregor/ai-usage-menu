@@ -64,6 +64,7 @@
 		CDF3DD191EA43004F18E052A /* ProjectGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */; };
 		0E9DF45F51BC0C65FC492F36 /* TokenLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */; };
 		6EFB7FDA883A1E5553897D60 /* AttentionHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2941142556E778C6A29524F /* AttentionHooks.swift */; };
+		742624DD2BF8EC99467C9DE6 /* AlertSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53FB02441A1C015362390A44 /* AlertSound.swift */; };
 		C4ED4DC8F2F3A4A4020F9045 /* AttentionBanners.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18AD2F93B221B591CC673390 /* AttentionBanners.swift */; };
 		A99F5B9790AE74F62A2AA512 /* AttentionMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C2BC767D665FA329F07A73 /* AttentionMonitor.swift */; };
 		AA628C2EE38635E914B4C994 /* TokenAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994675325BBE944555D21C7F /* TokenAnalytics.swift */; };
@@ -156,6 +157,7 @@
 		EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectGrouping.swift; sourceTree = "<group>"; };
 		B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenLedger.swift; sourceTree = "<group>"; };
 		D2941142556E778C6A29524F /* AttentionHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionHooks.swift; sourceTree = "<group>"; };
+		53FB02441A1C015362390A44 /* AlertSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertSound.swift; sourceTree = "<group>"; };
 		18AD2F93B221B591CC673390 /* AttentionBanners.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionBanners.swift; sourceTree = "<group>"; };
 		68C2BC767D665FA329F07A73 /* AttentionMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionMonitor.swift; sourceTree = "<group>"; };
 		994675325BBE944555D21C7F /* TokenAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenAnalytics.swift; sourceTree = "<group>"; };
@@ -337,6 +339,7 @@
 				EA9CE3BFE887B617542831A5 /* ProjectGrouping.swift */,
 				B46FCD4BFB91D4BB4FE389E8 /* TokenLedger.swift */,
 				D2941142556E778C6A29524F /* AttentionHooks.swift */,
+				53FB02441A1C015362390A44 /* AlertSound.swift */,
 				18AD2F93B221B591CC673390 /* AttentionBanners.swift */,
 				68C2BC767D665FA329F07A73 /* AttentionMonitor.swift */,
 				994675325BBE944555D21C7F /* TokenAnalytics.swift */,
@@ -553,6 +556,7 @@
 				CDF3DD191EA43004F18E052A /* ProjectGrouping.swift in Sources */,
 				0E9DF45F51BC0C65FC492F36 /* TokenLedger.swift in Sources */,
 				6EFB7FDA883A1E5553897D60 /* AttentionHooks.swift in Sources */,
+				742624DD2BF8EC99467C9DE6 /* AlertSound.swift in Sources */,
 				C4ED4DC8F2F3A4A4020F9045 /* AttentionBanners.swift in Sources */,
 				A99F5B9790AE74F62A2AA512 /* AttentionMonitor.swift in Sources */,
 				AA628C2EE38635E914B4C994 /* TokenAnalytics.swift in Sources */,

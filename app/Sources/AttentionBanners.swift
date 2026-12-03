@@ -12,6 +12,8 @@ final class AttentionBanners {
     }
 
     private var shown: [Shown] = []
+    /// The screen the banners are on, chosen when the first one appears.
+    private var screen: NSScreen?
     static let size = NSSize(width: 360, height: 78)
     static let gap: CGFloat = 8
     static let limit = 4
@@ -19,6 +21,12 @@ final class AttentionBanners {
     func show(id: String, title: String, body: String, open: @escaping @MainActor () -> Void, close: @escaping @MainActor () -> Void) {
         dismiss(id)
         if shown.count >= Self.limit { dismiss(shown[0].id) }
+        // The screen with the pointer is the one you were last working on. NSScreen.main follows the
+        // key window, which can be on any display while this menu bar app is in the background.
+        if shown.isEmpty {
+            let pointer = NSEvent.mouseLocation
+            screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.screens.first
+        }
         let view = AttentionBannerView(title: title, message: body, open: { [weak self] in
             self?.dismiss(id)
             open()
@@ -55,7 +63,7 @@ final class AttentionBanners {
 
     /// Newest at the top, on the screen you are using.
     private func layout() {
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        guard let screen = screen.flatMap({ chosen in NSScreen.screens.first { $0 == chosen } }) ?? NSScreen.screens.first else { return }
         let area = screen.visibleFrame
         for (offset, item) in shown.reversed().enumerated() {
             let y = area.maxY - 10 - CGFloat(offset + 1) * Self.size.height - CGFloat(offset) * Self.gap
