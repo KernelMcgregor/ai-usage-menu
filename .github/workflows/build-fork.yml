@@ -3,7 +3,7 @@ name: Build personal app
 # The app is uploaded first, so a failing test still leaves a build to look at.
 on:
   push:
-    branches: [token-analytics]
+    branches: [token-analytics, attention-alerts]
   workflow_dispatch:
 jobs:
   build:

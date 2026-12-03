@@ -109,6 +109,8 @@ struct UsageView: View {
     /// Token analytics for the Claude tab; nil hides the strip.
     var tokens: TokenStats? = nil
     var openAnalytics: () -> Void = {}
+    /// Claude Code sessions waiting on the user; nil hides the list.
+    var attention: AttentionMonitor? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var contentHeight: CGFloat = 200
     private var provider: (any Provider)? { store.enabled.first { $0.id == navigation.provider } ?? store.enabled.first }
@@ -124,6 +126,7 @@ struct UsageView: View {
             VStack(spacing: 0) {
                 header(tick.date)
                 if let updates { UpdateBanner(updates: updates, open: openUpdate) }
+                if let attention { WaitingList(monitor: attention, now: tick.date) }
                 tabs(tick.date)
                 ScrollView {
                     content(tick.date)
@@ -297,6 +300,37 @@ struct UsageView: View {
                 Text(version ? "CLI version" : row.label).foregroundStyle(Color("textSecondary"))
                 Text(version ? row.value.replacingOccurrences(of: " (Claude Code)", with: "") : row.value).fontWeight(.medium)
             }.font(.caption).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// "Waiting on you": Claude Code sessions blocked on a permission, a question, a plan or a finished turn.
+private struct WaitingList: View {
+    @ObservedObject var monitor: AttentionMonitor
+    let now: Date
+
+    var body: some View {
+        if !monitor.waiting.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Waiting on you (\(monitor.waiting.count))").font(.caption.weight(.semibold)).foregroundStyle(Color.orange)
+                ForEach(monitor.waiting) { wait in
+                    let place = monitor.describe(wait)
+                    Button { AttentionMonitor.open(cwd: wait.cwd ?? "") } label: {
+                        HStack(spacing: 8) {
+                            Circle().fill(Color.orange).frame(width: 6, height: 6)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(place.project + " · " + place.title).font(.callout.weight(.medium)).lineLimit(1)
+                                Text(wait.reasonText + " · " + relative(wait.since, now))
+                                    .font(.caption).foregroundStyle(Color("textSecondary"))
+                            }
+                            Spacer(minLength: 0)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).help("Open this project in VS Code")
+                }
+            }
+            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 14).padding(.bottom, 8)
         }
     }
 }

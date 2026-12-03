@@ -185,8 +185,22 @@ final class AppServices: NSObject, ObservableObject, UNUserNotificationCenterDel
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard response.notification.request.content.userInfo["kind"] as? String == "update" else { return }
-        await MainActor.run { self.showUpdate?() }
+        let info = response.notification.request.content.userInfo
+        switch info["kind"] as? String {
+        case "update": await MainActor.run { self.showUpdate?() }
+        case "attention":
+            let cwd = info["cwd"] as? String ?? ""
+            await MainActor.run { AttentionMonitor.open(cwd: cwd) }
+        default: break
+        }
+    }
+
+    /// Asks for notification permission for "Input needed" alerts, which work without usage alerts.
+    func requestAttentionAlerts() {
+        Task {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            alertsNote = granted ? "" : "Allow notifications for AI Usage Menu in System Settings so “Input needed” alerts can show."
+        }
     }
 }
 

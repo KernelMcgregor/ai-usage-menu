@@ -12,6 +12,15 @@ struct DisplaySettings: View {
     @ObservedObject var store: UsageStore
     @Environment(\.colorScheme) private var scheme
     @ObservedObject var services = AppServices()
+    var attention: AttentionMonitor? = nil
+    @AppStorage(AttentionMonitor.enabledKey) private var attentionAlerts = true
+    @AppStorage(AttentionMonitor.permissionKey) private var attentionPermission = true
+    @AppStorage(AttentionMonitor.questionKey) private var attentionQuestions = true
+    @AppStorage(AttentionMonitor.finishedKey) private var attentionFinished = true
+    @AppStorage(AttentionMonitor.delayKey) private var attentionDelay = AttentionMonitor.defaultDelay
+    @AppStorage(AttentionMonitor.finishedMinutesKey) private var attentionMinutes = AttentionMonitor.defaultFinishedMinutes
+    @State private var hooksInstalled = AttentionHooks.isInstalled
+    @State private var hooksNote = ""
     @AppStorage("claudePath") private var claudePath = ""
     @AppStorage("notifyLow") private var low = 75
     @AppStorage("notifyHigh") private var high = 90
@@ -23,10 +32,11 @@ struct DisplaySettings: View {
     @State var pane: SettingsPane = .general
     @State private var showAcknowledgements = false
 
-    init(preferences: DisplayPreferences, store: UsageStore, services: AppServices = AppServices(), pane: SettingsPane = .general) {
+    init(preferences: DisplayPreferences, store: UsageStore, services: AppServices = AppServices(), attention: AttentionMonitor? = nil, pane: SettingsPane = .general) {
         self.preferences = preferences
         self.store = store
         self.services = services
+        self.attention = attention
         _pane = State(initialValue: pane)
     }
 
@@ -70,6 +80,7 @@ struct DisplaySettings: View {
                             }
                             row("Notify when a limit resets") { Toggle("Reset alerts", isOn: $resets).labelsHidden() }
                         }
+                        attentionSection
                         Button("Check for Updates…") { services.checkUpdates() }.buttonStyle(SecondaryButtonStyle()).padding(.top)
                     case .about:
                         VStack(alignment: .leading, spacing: 16) {
@@ -365,6 +376,41 @@ struct DisplaySettings: View {
         Picker("Appearance", selection: selection) {
             ForEach(AppTheme.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }.labelsHidden().pickerStyle(.segmented).frame(width: 190)
+    }
+
+    /// "Input needed" alerts for Claude Code sessions (see AttentionMonitor).
+    private var attentionSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionLabel("Claude Code: input needed")
+            Text("Notifies you when a session is waiting on you. Uses Claude Code hooks in ~/.claude/settings.json.")
+                .font(.caption).foregroundStyle(Color("textSecondary")).fixedSize(horizontal: false, vertical: true)
+            row(hooksInstalled ? "Hooks installed" : "Hooks not installed") {
+                Button(hooksInstalled ? "Uninstall" : "Install Hooks") {
+                    do {
+                        if hooksInstalled { try AttentionHooks.uninstall() } else { try AttentionHooks.install(); services.requestAttentionAlerts() }
+                        hooksNote = hooksInstalled ? "Removed. Other hooks were kept." : "Installed. New and resumed Claude Code sessions use them."
+                    } catch { hooksNote = error.localizedDescription }
+                    hooksInstalled = AttentionHooks.isInstalled
+                }.buttonStyle(SecondaryButtonStyle())
+            }
+            if !hooksNote.isEmpty { Text(hooksNote).font(.caption).foregroundStyle(Color("textSecondary")).padding(.vertical, 4) }
+            row("Notify when input is needed") { Toggle("Input needed alerts", isOn: $attentionAlerts).labelsHidden() }
+            if attentionAlerts {
+                row("Permission prompts") { Toggle("Permission prompts", isOn: $attentionPermission).labelsHidden() }
+                row("Questions and plans") { Toggle("Questions and plans", isOn: $attentionQuestions).labelsHidden() }
+                row("Finished a long turn") { Toggle("Finished a long turn", isOn: $attentionFinished).labelsHidden() }
+                if attentionFinished {
+                    row("Only after working alone for") {
+                        Text("\(attentionMinutes) min").monospacedDigit()
+                        Stepper("Minutes", value: $attentionMinutes, in: 1...120).labelsHidden()
+                    }
+                }
+                row("Wait before notifying") {
+                    Text("\(attentionDelay) s").monospacedDigit()
+                    Stepper("Seconds", value: $attentionDelay, in: 0...300, step: 5).labelsHidden()
+                }
+            }
+        }
     }
 
     private func sectionLabel(_ text: String) -> some View {

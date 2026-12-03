@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import QuartzCore
+import Combine
 
 private final class UsageWindow: NSWindow {
     override var canBecomeKey: Bool { true }
@@ -25,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var updateWindow: NSWindow?
     private var analyticsWindow: NSWindow?
     private let tokens = TokenStats()
+    let attention = AttentionMonitor()
+    private var attentionWatch: AnyCancellable?
     private var appearance: NSKeyValueObservation?
     private var eventMonitor: Any?
     private let dockTile = DockTileController()
@@ -90,6 +93,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             }
             tokenTick.tolerance = 30
             RunLoop.main.add(tokenTick, forMode: .common)
+            attention.start()
+            // The list changes on the main thread, so the menu bar count is redrawn right away.
+            attentionWatch = attention.$waiting.dropFirst().removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateDisplays() }
+            }
             if !UserDefaults.standard.bool(forKey: "onboardingComplete") { showWelcome() }
             else if preferences.options.placement == .hidden { showSettings() }
         }
@@ -172,11 +180,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             let value = store.menuValue(key, options: options)
             let pair = options.twoMenuNumbers && options.showPercent ? store.menuPair(key, options: options) : nil
             let visual = MenuItemVisual(value: value, pair: pair, countdown: pair == nil ? store.menuCountdown(value, options: options) : nil, provider: provider, options: options, appearance: button.effectiveAppearance)
-            button.title = visual.title
             button.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+            // Sessions waiting on the user show as a count next to the usage.
+            let waiting = attention.waiting.count
+            if waiting > 0 {
+                let title = NSMutableAttributedString(string: visual.title.isEmpty ? "" : visual.title + " ",
+                                                      attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold),
+                                                                   .foregroundColor: NSColor.labelColor])
+                title.append(NSAttributedString(string: "● \(waiting)", attributes: [.foregroundColor: NSColor.systemOrange,
+                                                                                     .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold)]))
+                button.attributedTitle = title
+            } else {
+                button.title = visual.title
+            }
             button.image = visual.image
             button.contentTintColor = visual.iconTint
-            button.imagePosition = visual.title.isEmpty ? .imageOnly : .imageLeading
+            button.imagePosition = visual.title.isEmpty && waiting == 0 ? .imageOnly : .imageLeading
             // With one combined item, name the provider the user picked so a warning is never ambiguous.
             let named = provider ?? store.providers.first { $0.id == options.menuProvider }
             let unavailable = value == .warning ? "couldn't read usage, open the menu for details" : "Usage unavailable"
@@ -184,8 +203,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             let shownID = provider?.id ?? (value.percent != nil ? store.enabled.first { $0.glyph == { if case let .value(_, g) = value { return g }; return "" }() }?.id : nil)
             let stale = shownID.flatMap { id in store.snapshots[id].map { $0.isStale(providerID: id, at: .now) } } ?? false
             let staleNote = stale ? ", from the last Codex session" : ""
-            button.setAccessibilityLabel(description + staleNote)
-            button.toolTip = description + staleNote
+            let waitingNote = waiting > 0 ? ", \(waiting) Claude session\(waiting == 1 ? "" : "s") waiting on you" : ""
+            button.setAccessibilityLabel(description + staleNote + waitingNote)
+            button.toolTip = description + staleNote + waitingNote
             button.wantsLayer = true
             let pulse = key == "auto" ? !store.active.isEmpty : store.active.contains(key)
             if pulse && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
@@ -204,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             guard let self else { return }
             if navigation === panelNavigation { popover.performClose(nil) } else { window?.close() }
         }, fitsContent: inPopover, updates: services.updates, openUpdate: { [weak self] in self?.showUpdateWindow() },
-           tokens: tokens, openAnalytics: { [weak self] in self?.showAnalytics() }))
+           tokens: tokens, openAnalytics: { [weak self] in self?.showAnalytics() }, attention: attention))
         // The popover follows the view's size, so short tabs and messages leave no empty block.
         if inPopover { controller.sizingOptions = [.preferredContentSize] }
         return controller
@@ -344,7 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         services.syncLogin()
         popover.performClose(nil)
         if settingsWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: DisplaySettings(preferences: preferences, store: store, services: services)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: DisplaySettings(preferences: preferences, store: store, services: services, attention: attention)))
             w.appearance = preferences.options.theme.appearance
             w.titlebarAppearsTransparent = true
             w.backgroundColor = NSColor(named: "background")
@@ -459,6 +479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
     func applicationWillTerminate(_ notification: Notification) {
         store.stop()
+        attention.stop()
         if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
     }
 }
