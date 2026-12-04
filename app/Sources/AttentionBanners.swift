@@ -3,7 +3,7 @@ import SwiftUI
 
 /// "Input needed" banners drawn by the app in the top-right corner, below the menu bar.
 /// They need no notification permission (an ad hoc signed build can lose it with every update),
-/// and they stay until clicked, closed, or the session stops waiting, so they are there when you come back.
+/// and they go away after a few seconds, or sooner when clicked, closed, or the session stops waiting.
 @MainActor
 final class AttentionBanners {
     private struct Shown {
@@ -17,6 +17,7 @@ final class AttentionBanners {
     static let size = NSSize(width: 360, height: 78)
     static let gap: CGFloat = 8
     static let limit = 4
+    static let lifetime: Duration = .seconds(10)
 
     func show(id: String, title: String, body: String, open: @escaping @MainActor () -> Void, close: @escaping @MainActor () -> Void) {
         dismiss(id)
@@ -48,6 +49,12 @@ final class AttentionBanners {
         shown.append(Shown(id: id, panel: panel))
         layout()
         panel.orderFrontRegardless()
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.lifetime)
+            // Only this banner: the same session may have been shown again since.
+            guard let self, self.shown.contains(where: { $0.panel === panel }) else { return }
+            self.dismiss(id)
+        }
     }
 
     func dismiss(_ id: String) {
